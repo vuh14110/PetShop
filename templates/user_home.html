@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pet Shop - User</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="header">
+      <div class="logo">🐾 Pet Shop</div>
+      <div>👤 {{ role }}: {{ username }}</div>
+    </div>
+
+    <div class="container">
+      <div class="sidebar">
+        <a href="/user"> 🏠 Trang chủ </a>
+        <a href="/pets"> 🐶 Xem thú cưng </a>
+        {% if is_staff %}
+        <a href="{{ url_for('place_order') }}"> 📦 Đặt dịch vụ </a>
+        {% endif %}
+        <a href="/logout"> 🚪 Đăng xuất </a>
+      </div>
+
+      <div class="content">
+        <h1>Trang nhân viên</h1>
+        <p>Nhân viên có thể xem thú cưng, đặt mua thú cưng hoặc đặt lịch chăm sóc.</p>
+
+        <div class="card-container">
+          <div class="card">
+            <h2>🐶 Thú cưng</h2>
+            <p><a href="{{ url_for('pets') }}">Xem danh sách thú cưng</a></p>
+          </div>
+
+          {% if is_staff %}
+          <div class="card">
+            <h2>🛒 Đặt mua thú cưng</h2>
+            <p>
+              <a href="{{ url_for('place_pet_order') }}">Tạo đơn mua thú cưng</a>
+            </p>
+          </div>
+          <div class="card">
+            <h2>🛁 Đặt chăm sóc thú cưng</h2>
+            <p>
+              <a href="{{ url_for('place_care_appointment') }}">Đặt lịch chăm sóc</a>
+            </p>
+          </div>
+          {% endif %}
+        </div>
+
+        <div
+          style="
+            padding: 20px;
+            margin-top: 20px;
+            background: #f5f7ff;
+            border-radius: 10px;
+          "
+        >
+          <h2>Xin chào, {{ username }}!</h2>
+          <p>Quyền: {{ role }}</p>
+          <p>
+            Staff không xem danh sách quản lý khách hàng, dịch vụ, lịch hẹn
+            hoặc đơn hàng.
+          </p>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

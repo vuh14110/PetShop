@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard quản trị - Pet Shop</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+    <style>
+      .admin-dashboard {
+        max-width: 1440px;
+        margin: 0 auto;
+      }
+
+      .welcome-panel {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 30px;
+        border-radius: 18px;
+        color: white;
+        background: linear-gradient(120deg, #5143c8, #806ef0);
+      }
+
+      .welcome-panel h1,
+      .welcome-panel p {
+        margin: 0;
+        color: white;
+      }
+
+      .welcome-panel p {
+        margin-top: 8px;
+        opacity: 0.9;
+      }
+
+      .dashboard-date {
+        white-space: nowrap;
+        font-weight: bold;
+      }
+
+      .metric-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 22px;
+      }
+
+      .metric-card {
+        min-width: 0;
+        padding: 22px;
+        border: 1px solid #eceaf8;
+        border-radius: 14px;
+        background: white;
+        box-shadow: 0 4px 14px rgba(38, 32, 90, 0.05);
+      }
+
+      .metric-label {
+        color: #717080;
+        font-size: 14px;
+        font-weight: bold;
+      }
+
+      .metric-value {
+        display: block;
+        margin-top: 12px;
+        color: #26243a;
+        font-size: 30px;
+        font-weight: bold;
+      }
+
+      .metric-link {
+        display: inline-block;
+        margin-top: 12px;
+        color: #5949d1;
+        font-size: 13px;
+        text-decoration: none;
+      }
+
+      .metric-link:hover,
+      .quick-link:hover {
+        text-decoration: underline;
+      }
+
+      .dashboard-section {
+        margin-top: 28px;
+      }
+
+      .section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .section-heading h2 {
+        margin: 0;
+        color: #302e43;
+        font-size: 21px;
+      }
+
+      .quick-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 15px;
+      }
+
+      .quick-link {
+        display: block;
+        padding: 18px;
+        border: 1px solid #eceaf8;
+        border-radius: 12px;
+        color: #302e43;
+        background: white;
+        text-decoration: none;
+        box-shadow: 0 3px 10px rgba(38, 32, 90, 0.04);
+      }
+
+      .quick-link strong,
+      .quick-link span {
+        display: block;
+      }
+
+      .quick-link span {
+        margin-top: 6px;
+        color: #777587;
+        font-size: 13px;
+      }
+
+      .dashboard-columns {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        margin-top: 28px;
+      }
+
+      .dashboard-panel {
+        min-width: 0;
+        padding: 22px;
+        border: 1px solid #eceaf8;
+        border-radius: 14px;
+        background: white;
+        box-shadow: 0 4px 14px rgba(38, 32, 90, 0.05);
+      }
+
+      .dashboard-panel table {
+        margin-top: 16px;
+      }
+
+      .dashboard-panel th {
+        background: #f2f0ff;
+        color: #5143c8;
+        font-size: 13px;
+      }
+
+      .dashboard-panel td {
+        font-size: 14px;
+      }
+
+      .dashboard-panel .btn {
+        display: inline-block;
+        padding: 8px 11px;
+        border-radius: 6px;
+        color: white;
+        background: #5949d1;
+        font-size: 13px;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .dashboard-empty {
+        padding: 24px;
+        color: #777587;
+        text-align: center;
+      }
+
+      .stock-warning {
+        color: #a85d13;
+      }
+
+      @media (max-width: 1000px) {
+        .metric-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .quick-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 700px) {
+        .welcome-panel,
+        .section-heading {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .dashboard-columns {
+          grid-template-columns: 1fr;
+        }
+
+        .quick-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .content {
+          padding: 22px 16px;
+        }
+
+        .dashboard-panel {
+          overflow-x: auto;
+          padding: 16px;
+        }
+      }
+
+      @media (max-width: 420px) {
+        .metric-grid,
+        .quick-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="header">
+      <div class="logo">🐾 Pet Shop</div>
+      <div>👤 Quản trị viên: {{ username }} · <a href="{{ url_for('logout') }}" style="color: white">Đăng xuất</a></div>
+    </div>
+
+    <div class="container">
+      <div class="sidebar">
+        <a href="{{ url_for('home') }}">🏠 Tổng quan</a>
+        <a href="{{ url_for('pets') }}">🐶 Thú cưng</a>
+        <a href="{{ url_for('customers') }}">👤 Khách hàng</a>
+        <a href="{{ url_for('services') }}">🛁 Dịch vụ chăm sóc</a>
+        <a href="{{ url_for('appointments') }}">📅 Lịch chăm sóc</a>
+        <a href="{{ url_for('orders') }}">📦 Đơn mua</a>
+      </div>
+
+      <main class="content admin-dashboard">
+        <section class="welcome-panel">
+          <div>
+            <h1>Chào {{ username }}!</h1>
+            <p>Đây là tình hình hoạt động của cửa hàng thú cưng hôm nay.</p>
+          </div>
+          <div class="dashboard-date">{{ dashboard_date.strftime('%d/%m/%Y') }}</div>
+        </section>
+
+        <section class="metric-grid" aria-label="Tổng quan cửa hàng">
+          <article class="metric-card">
+            <span class="metric-label">Đơn mua chờ duyệt</span>
+            <strong class="metric-value">{{ metrics[3] }}</strong>
+            <a class="metric-link" href="{{ url_for('orders') }}">Mở danh sách đơn →</a>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">Doanh thu đơn đã duyệt</span>
+            <strong class="metric-value">{{ "{:,.0f}".format(metrics[4]) }} đ</strong>
+            <span class="metric-link">Tính từ các đơn đã duyệt</span>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">Lịch chăm sóc hôm nay</span>
+            <strong class="metric-value">{{ metrics[5] }}</strong>
+            <a class="metric-link" href="{{ url_for('appointments') }}">Xem lịch hẹn →</a>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">Thú cưng sắp hết hàng</span>
+            <strong class="metric-value stock-warning">{{ metrics[6] }}</strong>
+            <a class="metric-link" href="{{ url_for('pets') }}">Kiểm tra tồn kho →</a>
+          </article>
+        </section>
+
+        <section class="dashboard-section">
+          <div class="section-heading">
+            <h2>Quản lý cửa hàng</h2>
+            <span>{{ metrics[0] }} thú cưng · {{ metrics[1] }} khách hàng · {{ metrics[2] }} dịch vụ</span>
+          </div>
+          <div class="quick-grid">
+            <a class="quick-link" href="{{ url_for('pets') }}">
+              <strong>🐶 Thú cưng</strong>
+              <span>Danh mục, giá bán và tồn kho</span>
+            </a>
+            <a class="quick-link" href="{{ url_for('customers') }}">
+              <strong>👤 Khách hàng</strong>
+              <span>Hồ sơ và thông tin liên hệ</span>
+            </a>
+            <a class="quick-link" href="{{ url_for('services') }}">
+              <strong>🛁 Dịch vụ</strong>
+              <span>Chăm sóc và bảng giá</span>
+            </a>
+            <a class="quick-link" href="{{ url_for('appointments') }}">
+              <strong>📅 Lịch chăm sóc</strong>
+              <span>Theo dõi các lịch hẹn</span>
+            </a>
+            <a class="quick-link" href="{{ url_for('orders') }}">
+              <strong>📦 Đơn mua</strong>
+              <span>Duyệt đơn và xử lý bán hàng</span>
+            </a>
+          </div>
+        </section>
+
+        <section class="dashboard-columns">
+          <article class="dashboard-panel">
+            <div class="section-heading">
+              <h2>Đơn mua cần duyệt</h2>
+              <a class="metric-link" href="{{ url_for('orders') }}">Tất cả đơn →</a>
+            </div>
+            {% if pending_orders %}
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã đơn</th>
+                  <th>Khách hàng</th>
+                  <th>Ngày đặt</th>
+                  <th>Tổng tiền</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for order in pending_orders %}
+                <tr>
+                  <td>#{{ order[0] }}</td>
+                  <td>{{ order[1] or '-' }}</td>
+                  <td>{{ order[2].strftime('%d/%m/%Y') if order[2] else '-' }}</td>
+                  <td>{{ "{:,.0f}".format(order[3]) }} đ</td>
+                  <td><a class="btn" href="{{ url_for('orders') }}">Xử lý</a></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            {% else %}
+            <div class="dashboard-empty">Không có đơn mua nào đang chờ duyệt.</div>
+            {% endif %}
+          </article>
+
+          <article class="dashboard-panel">
+            <div class="section-heading">
+              <h2>Lịch chăm sóc sắp tới</h2>
+              <a class="metric-link" href="{{ url_for('appointments') }}">Tất cả lịch →</a>
+            </div>
+            {% if upcoming_appointments %}
+            <table>
+              <thead>
+                <tr>
+                  <th>Khách hàng</th>
+                  <th>Dịch vụ</th>
+                  <th>Ngày giờ</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for appointment in upcoming_appointments %}
+                <tr>
+                  <td>{{ appointment[1] or '-' }}</td>
+                  <td>{{ appointment[2] or '-' }}</td>
+                  <td>{{ appointment[3].strftime('%d/%m/%Y %H:%M') }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            {% else %}
+            <div class="dashboard-empty">Chưa có lịch chăm sóc sắp tới.</div>
+            {% endif %}
+          </article>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

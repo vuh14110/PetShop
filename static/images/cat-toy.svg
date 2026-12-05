@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720" role="img" aria-labelledby="title">
+  <title id="title">Bóng len và dây chơi cho mèo</title>
+  <rect width="720" height="720" rx="32" fill="#f3ecdf"/>
+  <ellipse cx="360" cy="581" rx="238" ry="27" fill="#ded4c3"/>
+  <circle cx="274" cy="379" r="106" fill="#d9896d"/>
+  <path d="M194 341c53-44 103-44 157 0m-159 27c54-40 110-40 164 0m-150 54c45-35 93-37 139-5m-121 42c28-22 60-28 92-17" fill="none" stroke="#f3c3a7" stroke-linecap="round" stroke-width="10"/>
+  <path d="M421 294c66 1 114 39 114 92 0 51-38 81-79 118" fill="none" stroke="#89906c" stroke-linecap="round" stroke-width="18"/>
+  <circle cx="457" cy="524" r="28" fill="#d8ac64"/>
+  <path d="M434 516l-49 29m56-8-18 40m38-49 39 20m-31-39 19-40" stroke="#c5a36b" stroke-linecap="round" stroke-width="7"/>
+  <path d="M489 277l-35-42m70 52 40-27m-29 49 51-2" stroke="#d4a86e" stroke-linecap="round" stroke-width="8"/>
+  <text x="360" y="661" fill="#71634f" font-family="sans-serif" font-size="25" text-anchor="middle">ĐỒ CHƠI CHO MÈO</text>
+</svg>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đặt chăm sóc thú cưng - Pet Shop</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+    <style>
+      .service-options {
+        display: grid;
+        gap: 10px;
+        margin-top: 8px;
+      }
+
+      .service-option {
+        display: flex !important;
+        align-items: center;
+        gap: 12px !important;
+        padding: 13px 15px;
+        border: 1px solid #e3e4ec;
+        border-radius: 8px;
+        background: #fff;
+        cursor: pointer;
+      }
+
+      .service-option input {
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        accent-color: #6556d9;
+      }
+
+      .service-option span {
+        display: grid;
+        gap: 4px;
+        font-weight: 400;
+      }
+
+      .service-option strong {
+        color: #28283a;
+      }
+
+      .service-option small {
+        color: #77798b;
+      }
+
+      .form-error {
+        color: #bd4040;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="logo">🐾 Pet Shop</div>
+      <div>👤 Nhân viên: {{ session.get('username') }}</div>
+    </div>
+
+    <div class="container">
+      <div class="sidebar">
+        <a href="{{ url_for('user_home') }}">🏠 Trang chủ</a>
+        <a href="{{ url_for('pets') }}">🐶 Xem thú cưng</a>
+        <a href="{{ url_for('place_order') }}">📦 Đặt dịch vụ</a>
+        <a href="{{ url_for('place_pet_order') }}">🛒 Mua thú cưng</a>
+        <a href="{{ url_for('place_care_appointment') }}">🛁 Đặt chăm sóc</a>
+        <a href="{{ url_for('logout') }}">🚪 Đăng xuất</a>
+      </div>
+
+      <div class="content">
+        <h1>🛁 Đặt chăm sóc thú cưng</h1>
+        {% if success %}
+        <p class="success">{{ success }}</p>
+        <p><a href="{{ url_for('place_order') }}">Đặt dịch vụ khác</a></p>
+        {% else %}
+        {% if error %}
+        <p class="form-error">{{ error }}</p>
+        {% endif %}
+        <form class="data-form" method="POST">
+          <label>
+            Tên khách hàng
+            <input type="text" name="customer_name" required />
+          </label>
+          <label>
+            Số điện thoại
+            <input type="tel" name="customer_phone" required />
+          </label>
+          <label>
+            Địa chỉ
+            <input type="text" name="customer_address" required />
+          </label>
+          <div>
+            <strong>Chọn dịch vụ chăm sóc (có thể chọn nhiều)</strong>
+            <div class="service-options">
+              {% for service in services %}
+              <label class="service-option">
+                <input
+                  type="checkbox"
+                  name="service_ids"
+                  value="{{ service[0] }}"
+                  {% if (service[0]|string) in (selected_service_ids|default([])|map('string')|list) %}checked{% endif %}
+                />
+                <span>
+                  <strong>{{ service[1] }}</strong>
+                  <small>{{ "{:,.0f}".format(service[2]) }} đ</small>
+                </span>
+              </label>
+              {% else %}
+              <p>Hiện chưa có dịch vụ nào. Vui lòng liên hệ cửa hàng.</p>
+              {% endfor %}
+            </div>
+          </div>
+          <label>
+            Ngày
+            <input type="date" name="date" required />
+          </label>
+          <label>
+            Giờ
+            <input type="time" name="time" required />
+          </label>
+          <button type="submit" class="btn-save">Đặt lịch chăm sóc</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Đăng ký - PetShop</title>
+
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+
+        font-family: Arial, sans-serif;
+
+        background: linear-gradient(135deg, #667eea, #764ba2);
+
+        min-height: 100vh;
+
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .register-box {
+        width: 400px;
+
+        background: white;
+
+        padding: 35px;
+
+        border-radius: 15px;
+
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      }
+
+      .logo {
+        text-align: center;
+
+        font-size: 32px;
+
+        font-weight: bold;
+
+        color: #667eea;
+
+        margin-bottom: 10px;
+      }
+
+      h2 {
+        text-align: center;
+
+        margin-bottom: 8px;
+
+        color: #333;
+      }
+
+      .description {
+        text-align: center;
+
+        color: #777;
+
+        margin-bottom: 25px;
+      }
+
+      label {
+        display: block;
+
+        margin-bottom: 7px;
+
+        font-weight: bold;
+
+        color: #444;
+      }
+
+      input {
+        width: 100%;
+
+        padding: 12px;
+
+        margin-bottom: 18px;
+
+        border: 1px solid #ccc;
+
+        border-radius: 8px;
+
+        font-size: 15px;
+      }
+
+      input:focus {
+        outline: none;
+
+        border-color: #667eea;
+      }
+
+      button {
+        width: 100%;
+
+        padding: 13px;
+
+        border: none;
+
+        border-radius: 8px;
+
+        background: #667eea;
+
+        color: white;
+
+        font-size: 16px;
+
+        font-weight: bold;
+
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: #5568d9;
+      }
+
+      .error {
+        background: #ffe5e5;
+
+        color: #d60000;
+
+        padding: 10px;
+
+        border-radius: 6px;
+
+        margin-bottom: 15px;
+
+        text-align: center;
+      }
+
+      .login-link {
+        text-align: center;
+
+        margin-top: 20px;
+
+        color: #666;
+      }
+
+      .login-link a {
+        color: #667eea;
+
+        font-weight: bold;
+
+        text-decoration: none;
+      }
+
+      .login-link a:hover {
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="register-box">
+      <div class="logo">🐾 PetShop</div>
+
+      <h2>Đăng ký tài khoản</h2>
+
+      <div class="description">Tạo tài khoản để sử dụng hệ thống</div>
+
+      {% if error %}
+
+      <div class="error">{{ error }}</div>
+
+      {% endif %}
+
+      <form method="POST" action="/register">
+        <!-- USERNAME -->
+
+        <label> Tên đăng nhập </label>
+
+        <input
+          type="text"
+          name="username"
+          placeholder="Nhập tên đăng nhập"
+          required
+        />
+
+        <!-- PASSWORD -->
+
+        <label> Mật khẩu </label>
+
+        <input
+          type="password"
+          name="password"
+          placeholder="Nhập mật khẩu"
+          required
+        />
+
+        <!-- CONFIRM PASSWORD -->
+
+        <label> Nhập lại mật khẩu </label>
+
+        <input
+          type="password"
+          name="confirm_password"
+          placeholder="Nhập lại mật khẩu"
+          required
+        />
+
+        <button type="submit">Đăng ký</button>
+      </form>
+
+      <div class="login-link">
+        Đã có tài khoản?
+
+        <a href="/login"> Đăng nhập </a>
+      </div>
+    </div>
+  </body>
+</html>

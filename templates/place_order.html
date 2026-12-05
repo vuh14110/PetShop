@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đặt dịch vụ - Pet Shop</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="header">
+      <div class="logo">🐾 Pet Shop</div>
+      <div>👤 Nhân viên: {{ session.get('username') }}</div>
+    </div>
+
+    <div class="container">
+      <div class="sidebar">
+        <a href="{{ url_for('user_home') }}">🏠 Trang chủ</a>
+        <a href="{{ url_for('pets') }}">🐶 Xem thú cưng</a>
+        <a href="{{ url_for('place_pet_order') }}">🛒 Mua thú cưng</a>
+        <a href="{{ url_for('place_care_appointment') }}">🛁 Đặt chăm sóc</a>
+        <a href="{{ url_for('logout') }}">🚪 Đăng xuất</a>
+      </div>
+
+      <div class="content">
+        <h1>Đặt dịch vụ thú cưng</h1>
+        {% if not mode %}
+        <p>Chọn loại dịch vụ cần đặt:</p>
+        <div class="card-container">
+          <div class="card">
+            <h2>🛒 Đặt mua thú cưng</h2>
+            <p>Đơn mua sẽ chờ admin duyệt trước khi trừ số lượng tồn kho.</p>
+            <a href="{{ url_for('place_pet_order') }}">Chọn mua thú cưng</a>
+          </div>
+          <div class="card">
+            <h2>🛁 Đặt chăm sóc thú cưng</h2>
+            <p>Chọn dịch vụ và thời gian chăm sóc.</p>
+            <a href="{{ url_for('place_care_appointment') }}">Chọn lịch chăm sóc</a>
+          </div>
+        </div>
+        {% elif success %}
+        <p class="success">{{ success }}</p>
+        <p><a href="{{ url_for('place_order') }}">Đặt dịch vụ khác</a></p>
+        {% else %}
+        <p>Đơn mua sẽ ở trạng thái chờ cho đến khi admin duyệt.</p>
+        {% if error %}
+        <p class="form-error">{{ error }}</p>
+        {% endif %}
+
+        <form
+          class="data-form"
+          method="POST"
+          action="{{ url_for('place_pet_order') }}"
+        >
+          <label>
+            Tên khách hàng
+            <input type="text" name="customer_name" required />
+          </label>
+          <label>
+            Số điện thoại
+            <input type="tel" name="customer_phone" required />
+          </label>
+          <label>
+            Địa chỉ
+            <input type="text" name="customer_address" required />
+          </label>
+          <label>
+            Thú cưng
+            <select name="pet_id" required>
+              <option value="">-- Chọn thú cưng --</option>
+              {% for pet in pets %}
+              <option value="{{ pet[0] }}">
+                {{ pet[1] }} - {{ pet[2] }} (còn {{ pet[3] }})
+              </option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            Số lượng
+            <input type="number" name="quantity" min="1" step="1" required />
+          </label>
+          <button type="submit" class="btn-save">Gửi đơn chờ duyệt</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720" role="img" aria-labelledby="title">
+  <title id="title">Túi vận chuyển mèo có lưới thoáng khí</title>
+  <rect width="720" height="720" rx="32" fill="#f3ecdf"/>
+  <ellipse cx="360" cy="574" rx="218" ry="30" fill="#ded4c3"/>
+  <path d="M253 278c0-83 44-131 107-131s107 48 107 131" fill="none" stroke="#89906c" stroke-linecap="round" stroke-width="25"/>
+  <path d="M171 310c0-24 20-44 44-44h290c24 0 44 20 44 44v210c0 26-21 47-47 47H218c-26 0-47-21-47-47z" fill="#b7ad8c"/>
+  <path d="M218 350c0-19 16-35 35-35h214c19 0 35 16 35 35v116c0 19-16 35-35 35H253c-19 0-35-16-35-35z" fill="#e6dfcf"/>
+  <path d="M253 367h214m-214 22h214m-214 22h214m-214 22h214m-214 22h214" stroke="#a9a28e" stroke-width="7"/>
+  <path d="M334 494l17-45 31 27m68 18 13-45-34 27" fill="#d29a7c"/>
+  <circle cx="378" cy="478" r="7" fill="#51483e"/>
+  <circle cx="425" cy="478" r="7" fill="#51483e"/>
+  <ellipse cx="403" cy="494" rx="8" ry="6" fill="#89675a"/>
+  <path d="M329 332h62" stroke="#8b805f" stroke-width="8" stroke-linecap="round"/>
+  <text x="360" y="661" fill="#71634f" font-family="sans-serif" font-size="25" text-anchor="middle">TÚI VẬN CHUYỂN MÈO</text>
+</svg>

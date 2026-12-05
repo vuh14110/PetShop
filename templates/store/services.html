@@ -1,0 +1,9 @@
+{% extends "store/base.html" %}
+{% block title %}Chăm sóc bé — {{ store_brand }}{% endblock %}
+{% block content %}
+<section class="page-hero"><div class="wrap"><span class="eyebrow">NUÔNG CHIỀU BÉ MỘT CHÚT</span><h1>Chăm sóc bằng sự dịu dàng.</h1><p>Mỗi bé có một tính cách riêng. Chúng mình dành thời gian để bé luôn cảm thấy an toàn và thoải mái.</p></div></section>
+<section class="wrap services-page">
+  <div class="service-cards">{% for service in services %}<article class="service-card"><span class="service-icon">{% if loop.index == 1 %}🫧{% elif loop.index == 2 %}✂️{% else %}🐾{% endif %}</span><span class="eyebrow">DỊCH VỤ {{ "%02d"|format(loop.index) }}</span><h2>{{ service['name'] }}</h2><p>{{ service['description'] }}</p><div class="service-price">{{ service['price']|vnd }}</div></article>{% else %}<div class="empty-state">Dịch vụ mới đang được chuẩn bị.</div>{% endfor %}</div>
+  <div class="booking-callout"><div><span class="eyebrow">HẸN BÉ MỘT NGÀY THẬT VUI</span><h2>Đặt lịch chăm sóc</h2><p>Chọn thời gian phù hợp, Hana sẽ liên hệ xác nhận với bạn.</p></div><a class="button button-dark" href="{{ url_for('book_appointment') }}">Đặt lịch ngay <span>→</span></a></div>
+</section>
+{% endblock %}

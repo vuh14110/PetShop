@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Quản trị — {{ store_brand }}{% endblock %}</title>
+    <link rel="icon" href="{{ url_for('static', filename='images/logo.png') }}" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='shop.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}" />
+    {% block head %}{% endblock %}
+  </head>
+  <body class="admin-body">
+    <a class="admin-skip-link" href="#admin-main-content">Đi tới nội dung chính</a>
+    <div class="admin-sidebar-overlay" data-admin-overlay></div>
+    <aside class="admin-sidebar" data-admin-menu>
+      <a class="brand admin-brand" href="{{ url_for('home') }}"><img class="brand-mark brand-logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="{{ store_brand }}" /><span class="brand-copy"><strong>{{ store_short_name }}</strong><small>PET HOUSE</small></span></a>
+      <span class="sidebar-caption">QUẢN LÝ CỬA HÀNG</span>
+      <nav class="admin-nav">
+        <a class="{% if request.endpoint == 'admin_dashboard' %}active{% endif %}" href="{{ url_for('admin_dashboard') }}"><span>◫</span>Tổng quan</a>
+        <a class="{% if request.endpoint == 'admin_products' %}active{% endif %}" href="{{ url_for('admin_products') }}"><span>▦</span>Hàng hóa & kho</a>
+        <a class="{% if request.endpoint == 'admin_orders' %}active{% endif %}" href="{{ url_for('admin_orders') }}"><span>▤</span>Đơn hàng</a>
+        {% if current_role == 'admin' %}
+        <a class="{% if request.endpoint == 'admin_customers' %}active{% endif %}" href="{{ url_for('admin_customers') }}"><span>♙</span>Khách hàng</a>
+        <a class="{% if request.endpoint == 'admin_employees' %}active{% endif %}" href="{{ url_for('admin_employees') }}"><span>♧</span>Nhân viên</a>
+        <a class="{% if request.endpoint == 'admin_services' %}active{% endif %}" href="{{ url_for('admin_services') }}"><span>♡</span>Dịch vụ</a>
+        {% endif %}
+        <a class="{% if request.endpoint == 'admin_appointments' %}active{% endif %}" href="{{ url_for('admin_appointments') }}"><span>▣</span>Lịch chăm sóc</a>
+        <a class="{% if request.endpoint == 'admin_reports' %}active{% endif %}" href="{{ url_for('admin_reports') }}"><span>▥</span>Báo cáo thống kê</a>
+      </nav>
+      <div class="sidebar-bottom"><a href="{{ url_for('home') }}">↗ <span>Xem cửa hàng</span></a><a href="{{ url_for('logout') }}">⇥ <span>Đăng xuất</span></a></div>
+    </aside>
+    <div class="admin-main">
+      <header class="admin-topbar"><button class="menu-toggle admin-menu-toggle" type="button" aria-label="Mở điều hướng" aria-expanded="false" data-admin-toggle>☰</button><div class="admin-top-label">Khu vực quản trị <span>/</span> {% block breadcrumb %}Tổng quan{% endblock %}</div><div class="admin-user"><span class="admin-avatar">{{ session.get('name', 'M')[:1]|upper }}</span><span><strong>{{ session.get('name', 'Nhân viên') }}</strong><small>{{ 'Quản trị viên' if current_role == 'admin' else 'Nhân viên' }}</small></span></div></header>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}<div class="flash-stack admin-flashes" role="status">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}<button type="button" aria-label="Đóng" onclick="this.parentElement.remove()">×</button></div>{% endfor %}</div>{% endif %}
+      {% endwith %}
+      <main class="admin-content" id="admin-main-content">
+        <div class="admin-page-heading"><div><span class="eyebrow">{{ store_brand|upper }} · QUẢN LÝ</span><h1>{% block page_title %}Tổng quan{% endblock %}</h1><p>{% block page_subtitle %}Theo dõi hoạt động cửa hàng của bạn.{% endblock %}</p></div>{% block page_action %}{% endblock %}</div>
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+    <script src="{{ url_for('static', filename='shop.js') }}" defer></script>
+  </body>
+</html>

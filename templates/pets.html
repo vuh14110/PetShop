@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Danh mục thú cưng - Pet Shop</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin-pages.css') }}" />
+  </head>
+  <body class="admin-page">
+    <header class="header">
+      <div class="logo">🐾 Pet Shop</div>
+      <div class="admin-account">
+        <span>👤 {{ session.get('username') }}</span>
+        <a href="{{ url_for('logout') }}">Đăng xuất</a>
+      </div>
+    </header>
+
+    <div class="container">
+      <nav class="sidebar" aria-label="Điều hướng quản trị">
+        {% if is_admin %}
+        <a href="{{ url_for('home') }}">🏠 Tổng quan</a>
+        {% else %}
+        <a href="{{ url_for('user_home') }}">🏠 Trang chủ</a>
+        {% endif %}
+        <a class="active" href="{{ url_for('pets') }}">🐶 Thú cưng</a>
+        {% if is_admin %}
+        <a href="{{ url_for('customers') }}">👤 Khách hàng</a>
+        <a href="{{ url_for('services') }}">🛁 Dịch vụ chăm sóc</a>
+        <a href="{{ url_for('appointments') }}">📅 Lịch chăm sóc</a>
+        <a href="{{ url_for('orders') }}">📦 Đơn mua</a>
+        {% else %}
+        <a href="{{ url_for('place_order') }}">🛍️ Đặt dịch vụ</a>
+        {% endif %}
+      </nav>
+
+      <main class="content">
+        <div class="page-wrap">
+          <section class="page-heading">
+            <div>
+              <h1>Danh mục thú cưng</h1>
+              <p>Quản lý mặt hàng, giá bán và số lượng tồn kho.</p>
+            </div>
+            {% if is_admin %}
+            <div class="page-actions">
+              <button class="btn-primary" type="button" onclick="togglePetForm(true)">
+                + Thêm thú cưng
+              </button>
+            </div>
+            {% endif %}
+          </section>
+
+          {% if is_admin %}
+          <section id="pet-form" class="panel form-panel" {% if not error %}hidden{% endif %}>
+            <h2>Thêm thú cưng vào cửa hàng</h2>
+            {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+            <form method="POST" action="{{ url_for('pets') }}" class="form-grid">
+              <label>Tên thú cưng<input name="name" required /></label>
+              <label>Loài<input name="type" placeholder="Chó, mèo..." required /></label>
+              <label>Giống<input name="breed" required /></label>
+              <label>Tuổi<input type="number" name="age" min="0" step="1" required /></label>
+              <label>Giá bán (đ)<input type="number" name="price" min="0" step="0.01" required /></label>
+              <label>Số lượng tồn<input type="number" name="quantity" min="0" step="1" required /></label>
+              <label>Trạng thái<input name="status" placeholder="Còn hàng" required /></label>
+              <div class="form-actions form-span">
+                <button class="btn-primary" type="submit">Lưu thú cưng</button>
+                <button class="btn-secondary" type="button" onclick="togglePetForm(false)">Hủy</button>
+              </div>
+            </form>
+          </section>
+          {% endif %}
+
+          {% set inventory = namespace(in_stock=0, low_stock=0, out_of_stock=0) %}
+          {% for pet in pets %}
+            {% if pet[6] <= 0 %}{% set inventory.out_of_stock = inventory.out_of_stock + 1 %}
+            {% else %}{% set inventory.in_stock = inventory.in_stock + 1 %}{% if pet[6] <= 3 %}{% set inventory.low_stock = inventory.low_stock + 1 %}{% endif %}{% endif %}
+          {% endfor %}
+          <section class="stats-grid" aria-label="Tổng quan kho thú cưng">
+            <div class="stat-card">
+              <span class="stat-label">Mặt hàng</span>
+              <strong class="stat-value">{{ pets|length }}</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Còn hàng</span>
+              <strong class="stat-value">{{ inventory.in_stock }}</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Sắp hết hàng (≤ 3)</span>
+              <strong class="stat-value">{{ inventory.low_stock }}</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Hết hàng</span>
+              <strong class="stat-value">{{ inventory.out_of_stock }}</strong>
+            </div>
+          </section>
+
+          <div class="toolbar">
+            <input class="search-box" type="search" placeholder="Tìm theo tên, loài hoặc giống..." data-table-search="pets-table" />
+            <span class="stat-label">{{ pets|length }} mặt hàng</span>
+          </div>
+
+          <section class="panel table-scroll">
+            <table id="pets-table">
+              <thead>
+                <tr>
+                  <th>Mã</th>
+                  <th>Thú cưng</th>
+                  <th>Loài / Giống</th>
+                  <th>Tuổi</th>
+                  <th>Giá bán</th>
+                  <th>Tồn kho</th>
+                  <th>Trạng thái</th>
+                  {% if is_admin %}<th>Thao tác</th>{% endif %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for pet in pets %}
+                <tr data-search="{{ pet[0] }} {{ pet[1] }} {{ pet[2] }} {{ pet[3] }} {{ pet[7] }}">
+                  <td>#{{ pet[0] }}</td>
+                  <td class="primary-cell">{{ pet[1] }}</td>
+                  <td>{{ pet[2] }}<span class="secondary-cell">{{ pet[3] }}</span></td>
+                  <td>{{ pet[4] }} tuổi</td>
+                  <td class="primary-cell">{{ "{:,.0f}".format(pet[5]) }} đ</td>
+                  <td>{{ pet[6] }}</td>
+                  <td>
+                    {% if pet[6] <= 0 %}
+                    <span class="badge badge-danger">Hết hàng</span>
+                    {% elif pet[6] <= 3 %}
+                    <span class="badge badge-pending">Sắp hết hàng</span>
+                    {% else %}
+                    <span class="badge badge-success">{{ pet[7] or 'Còn hàng' }}</span>
+                    {% endif %}
+                  </td>
+                  {% if is_admin %}
+                  <td>
+                    <div class="row-actions">
+                      <a class="btn-secondary" href="{{ url_for('edit_pet', id=pet[0]) }}">Sửa</a>
+                      <form class="delete-form" method="POST" action="{{ url_for('delete_pet', id=pet[0]) }}" onsubmit="return confirm('Bạn có chắc muốn xóa thú cưng này không?');">
+                        <button class="btn-danger" type="submit">Xóa</button>
+                      </form>
+                    </div>
+                  </td>
+                  {% endif %}
+                </tr>
+                {% else %}
+                <tr><td class="empty-state" colspan="{% if is_admin %}8{% else %}7{% endif %}"><strong>Chưa có thú cưng</strong>Thêm mặt hàng đầu tiên để bắt đầu bán.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </section>
+        </div>
+      </main>
+    </div>
+    <script src="{{ url_for('static', filename='admin-pages.js') }}" defer></script>
+    <script>
+      function togglePetForm(show) {
+        document.getElementById("pet-form").hidden = !show;
+      }
+    </script>
+  </body>
+</html>

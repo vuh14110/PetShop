@@ -1,0 +1,18 @@
+{% extends "store/base.html" %}
+{% block title %}Đặt lịch chăm sóc — {{ store_brand }}{% endblock %}
+{% block content %}
+<section class="page-hero page-hero-short"><div class="wrap"><span class="eyebrow">{{ store_short_name|upper }} SẼ CHĂM BÉ THẬT NHẸ NHÀNG</span><h1>Đặt lịch chăm sóc</h1><p>Để lại thông tin, chúng mình sẽ gọi xác nhận lịch hẹn.</p></div></section>
+<section class="wrap booking-layout">
+  <form class="panel-card checkout-form" method="post">
+    <h2>Thông tin của bạn và bé</h2>
+    <label>Tên của bạn<input name="name" value="{{ session.get('name', '') }}" required /></label>
+    <label>Số điện thoại<input name="phone" type="tel" required /></label>
+    <label>Tên thú cưng<input name="pet_name" required /></label>
+    <label>Dịch vụ<select name="service_id" required><option value="">Chọn dịch vụ</option>{% for service in services %}<option value="{{ service['id'] }}">{{ service['name'] }} · {{ service['price']|vnd }}</option>{% endfor %}</select></label>
+    <label>Ngày và giờ<input name="appointment_at" type="datetime-local" min="{{ now }}" required /></label>
+    <label>Lời nhắn<textarea name="note" rows="3" placeholder="Ví dụ: bé hơi nhút nhát..."></textarea></label>
+    <button class="button button-dark button-full" type="submit">Gửi yêu cầu đặt lịch <span>→</span></button>
+  </form>
+  <aside class="booking-aside"><span class="service-icon">🫧</span><h2>Nhịp nhàng theo cách bé cần.</h2><p>Không gian sạch sẽ, nhân viên thân thiện và luôn ưu tiên sự thoải mái của bé.</p><a href="tel:{{ store_phone_href }}">Cần hỏi thêm? {{ store_phone_display }}</a><p>{{ store_address }} · {{ store_hours }}</p></aside>
+</section>
+{% endblock %}

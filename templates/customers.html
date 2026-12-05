@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Khách hàng - Pet Shop</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin-pages.css') }}" />
+  </head>
+  <body class="admin-page">
+    <header class="header">
+      <div class="logo">🐾 Pet Shop</div>
+      <div class="admin-account">
+        <span>👤 {{ session.get('username') }}</span>
+        <a href="{{ url_for('logout') }}">Đăng xuất</a>
+      </div>
+    </header>
+
+    <div class="container">
+      <nav class="sidebar" aria-label="Điều hướng quản trị">
+        <a href="{{ url_for('home') }}">🏠 Tổng quan</a>
+        <a href="{{ url_for('pets') }}">🐶 Thú cưng</a>
+        <a class="active" href="{{ url_for('customers') }}">👤 Khách hàng</a>
+        <a href="{{ url_for('services') }}">🛁 Dịch vụ chăm sóc</a>
+        <a href="{{ url_for('appointments') }}">📅 Lịch chăm sóc</a>
+        <a href="{{ url_for('orders') }}">📦 Đơn mua</a>
+      </nav>
+
+      <main class="content">
+        <div class="page-wrap">
+          <section class="page-heading">
+            <div>
+              <h1>Khách hàng</h1>
+              <p>Quản lý hồ sơ và thông tin liên hệ của khách hàng cửa hàng.</p>
+            </div>
+            <div class="page-actions">
+              <button
+                class="btn-primary"
+                type="button"
+                onclick="toggleCustomerForm(true)"
+              >
+                + Thêm khách hàng
+              </button>
+            </div>
+          </section>
+
+          <section
+            id="customer-form"
+            class="panel form-panel"
+            {% if not error %}hidden{% endif %}
+          >
+            <h2>Thêm khách hàng mới</h2>
+            {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+            <form
+              method="POST"
+              action="{{ url_for('customers') }}"
+              class="form-grid"
+            >
+              <label>
+                Họ và tên
+                <input
+                  type="text"
+                  name="name"
+                  placeholder="Nhập tên khách hàng"
+                  required
+                />
+              </label>
+              <label>
+                Số điện thoại
+                <input
+                  type="tel"
+                  name="phone"
+                  placeholder="Ví dụ: 0901234567"
+                  required
+                />
+              </label>
+              <label class="form-span">
+                Địa chỉ
+                <input
+                  type="text"
+                  name="address"
+                  placeholder="Số nhà, đường, phường/xã..."
+                  required
+                />
+              </label>
+              <div class="form-actions form-span">
+                <button class="btn-primary" type="submit">Lưu khách hàng</button>
+                <button
+                  class="btn-secondary"
+                  type="button"
+                  onclick="toggleCustomerForm(false)"
+                >
+                  Hủy
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section class="stats-grid" aria-label="Tổng quan khách hàng">
+            <div class="stat-card">
+              <span class="stat-label">Tổng khách hàng</span>
+              <strong class="stat-value">{{ customers|length }}</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Hồ sơ có số điện thoại</span>
+              <strong class="stat-value">
+                {{ customers|selectattr(2)|list|length }}
+              </strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Hồ sơ có địa chỉ</span>
+              <strong class="stat-value">
+                {{ customers|selectattr(3)|list|length }}
+              </strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Thao tác nhanh</span>
+              <strong class="stat-value">
+                <a
+                  href="{{ url_for('orders') }}"
+                  style="color: #6556d9; font-size: 14px; text-decoration: none"
+                >
+                  Mở đơn mua →
+                </a>
+              </strong>
+            </div>
+          </section>
+
+          <div class="toolbar">
+            <input
+              class="search-box"
+              type="search"
+              placeholder="Tìm theo tên, số điện thoại hoặc địa chỉ..."
+              aria-label="Tìm kiếm khách hàng"
+              data-table-search="customers-table"
+            />
+            <span class="stat-label">{{ customers|length }} hồ sơ</span>
+          </div>
+
+          <section class="panel table-scroll">
+            <table id="customers-table">
+              <thead>
+                <tr>
+                  <th>Mã khách</th>
+                  <th>Khách hàng</th>
+                  <th>Số điện thoại</th>
+                  <th>Địa chỉ</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for customer in customers %}
+                <tr
+                  data-search="{{ customer[0] }} {{ customer[1] or '' }} {{ customer[2] or '' }} {{ customer[3] or '' }}"
+                >
+                  <td class="primary-cell">#{{ customer[0] }}</td>
+                  <td class="primary-cell">{{ customer[1] or 'Chưa cập nhật tên' }}</td>
+                  <td>
+                    {% if customer[2] %}
+                    <a
+                      href="tel:{{ customer[2] }}"
+                      style="color: #5042c2; text-decoration: none"
+                      >{{ customer[2] }}</a
+                    >
+                    {% else %}
+                    <span class="secondary-cell">Chưa cập nhật</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ customer[3] or 'Chưa cập nhật địa chỉ' }}</td>
+                  <td>
+                    <div class="row-actions">
+                      <a
+                        class="btn-secondary"
+                        href="{{ url_for('edit_customer', id=customer[0]) }}"
+                        >Sửa</a
+                      >
+                      <form
+                        class="delete-form"
+                        method="POST"
+                        action="{{ url_for('delete_customer', id=customer[0]) }}"
+                        onsubmit="return confirm('Xóa hồ sơ khách hàng này?');"
+                      >
+                        <button class="btn-danger" type="submit">Xóa</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td class="empty-state" colspan="5">
+                    <strong>Chưa có hồ sơ khách hàng</strong>
+                    Khách hàng sẽ xuất hiện tại đây khi được thêm hoặc đặt dịch
+                    vụ.
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script
+      src="{{ url_for('static', filename='admin-pages.js') }}"
+      defer
+    ></script>
+    <script>
+      function toggleCustomerForm(show) {
+        document.getElementById("customer-form").hidden = !show;
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đơn mua - Pet Shop</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin-pages.css') }}" />
+  </head>
+  <body class="admin-page">
+    <header class="header">
+      <div class="logo">🐾 Pet Shop</div>
+      <div class="admin-account">
+        <span>👤 {{ session.get('username') }}</span>
+        <a href="{{ url_for('logout') }}">Đăng xuất</a>
+      </div>
+    </header>
+
+    <div class="container">
+      <nav class="sidebar" aria-label="Điều hướng quản trị">
+        <a href="{{ url_for('home') }}">🏠 Tổng quan</a>
+        <a href="{{ url_for('pets') }}">🐶 Thú cưng</a>
+        <a href="{{ url_for('customers') }}">👤 Khách hàng</a>
+        <a href="{{ url_for('services') }}">🛁 Dịch vụ chăm sóc</a>
+        <a href="{{ url_for('appointments') }}">📅 Lịch chăm sóc</a>
+        <a class="active" href="{{ url_for('orders') }}">📦 Đơn mua</a>
+      </nav>
+
+      <main class="content">
+        <div class="page-wrap">
+          <section class="page-heading">
+            <div>
+              <h1>Đơn mua thú cưng</h1>
+              <p>Theo dõi đơn hàng, xác nhận đơn mới và quản lý doanh thu.</p>
+            </div>
+            {% if is_admin %}
+            <div class="page-actions">
+              <button class="btn-primary" type="button" onclick="toggleOrderForm(true)">+ Tạo đơn tại quầy</button>
+            </div>
+            {% endif %}
+          </section>
+
+          {% if is_admin %}
+          <section id="order-form" class="panel form-panel" {% if not error %}hidden{% endif %}>
+            <h2>Tạo đơn mua tại quầy</h2>
+            {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+            <form method="POST" action="{{ url_for('orders') }}" class="form-grid">
+              <label>Khách hàng
+                <select name="customer_id" required>
+                  <option value="">-- Chọn khách hàng --</option>
+                  {% for customer in customers %}<option value="{{ customer[0] }}">{{ customer[1] }}</option>{% endfor %}
+                </select>
+              </label>
+              <label>Thú cưng
+                <select name="pet_id" required>
+                  <option value="">-- Chọn thú cưng --</option>
+                  {% for pet in pets %}<option value="{{ pet[0] }}">{{ pet[1] }}</option>{% endfor %}
+                </select>
+              </label>
+              <label>Số lượng<input type="number" name="quantity" min="1" step="1" required /></label>
+              <label>Đơn giá (đ)<input type="number" name="price" min="0" step="0.01" required /></label>
+              <div class="form-actions form-span">
+                <button class="btn-primary" type="submit">Tạo đơn</button>
+                <button class="btn-secondary" type="button" onclick="toggleOrderForm(false)">Hủy</button>
+              </div>
+            </form>
+          </section>
+          {% endif %}
+
+          {% set summary = namespace(pending=0, approved=0, revenue=0) %}
+          {% for order in orders %}
+            {% if order[4] == 'Pending' %}{% set summary.pending = summary.pending + 1 %}
+            {% else %}{% set summary.approved = summary.approved + 1 %}{% set summary.revenue = summary.revenue + order[3] %}{% endif %}
+          {% endfor %}
+          <section class="stats-grid" aria-label="Tổng quan đơn mua">
+            <div class="stat-card"><span class="stat-label">Tổng đơn</span><strong class="stat-value">{{ orders|length }}</strong></div>
+            <div class="stat-card"><span class="stat-label">Chờ duyệt</span><strong class="stat-value">{{ summary.pending }}</strong></div>
+            <div class="stat-card"><span class="stat-label">Đã duyệt</span><strong class="stat-value">{{ summary.approved }}</strong></div>
+            <div class="stat-card"><span class="stat-label">Doanh thu đã duyệt</span><strong class="stat-value">{{ "{:,.0f}".format(summary.revenue) }} đ</strong></div>
+          </section>
+
+          <div class="toolbar">
+            <input class="search-box" type="search" placeholder="Tìm theo mã đơn, khách hoặc thú cưng..." data-table-search="orders-table" />
+            <select class="filter-select" data-status-filter="orders-table">
+              <option value="">Tất cả trạng thái</option>
+              <option value="Pending">Chờ duyệt</option>
+              <option value="Approved">Đã duyệt</option>
+            </select>
+          </div>
+
+          <section class="panel table-scroll">
+            <table id="orders-table">
+              <thead>
+                <tr><th>Mã đơn</th><th>Khách hàng</th><th>Thú cưng trong đơn</th><th>Ngày đặt</th><th>Tổng tiền</th><th>Trạng thái</th><th>Thao tác</th></tr>
+              </thead>
+              <tbody>
+                {% for order in orders %}
+                <tr data-search="{{ order[0] }} {{ order[1] or '' }} {% for detail in order_details.get(order[0], []) %}{{ detail.pet_name }} {% endfor %}" data-status="{{ order[4] }}">
+                  <td class="primary-cell">#{{ order[0] }}</td>
+                  <td>{{ order[1] or 'Khách vãng lai' }}</td>
+                  <td>
+                    {% set details = order_details.get(order[0], []) %}
+                    {% if details %}
+                      {% for detail in details %}
+                      <div class="order-item">
+                        <span class="primary-cell">{{ detail.pet_name }}</span>
+                        <span class="secondary-cell">{{ detail.quantity }} × {{ "{:,.0f}".format(detail.price) }} đ</span>
+                      </div>
+                      {% endfor %}
+                    {% else %}
+                    <span class="secondary-cell">Chưa có chi tiết thú cưng</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ order[2].strftime('%d/%m/%Y %H:%M') if order[2] else '-' }}</td>
+                  <td class="primary-cell">{{ "{:,.0f}".format(order[3]) }} đ</td>
+                  <td>
+                    {% if order[4] == 'Pending' %}<span class="badge badge-pending">Chờ duyệt</span>
+                    {% else %}<span class="badge badge-success">Đã duyệt</span>{% endif %}
+                  </td>
+                  <td>
+                    <div class="row-actions">
+                      {% if is_admin and order[4] == 'Pending' %}
+                      <form method="POST" action="{{ url_for('approve_order', id=order[0]) }}" onsubmit="return confirm('Duyệt đơn này và trừ số lượng thú cưng trong kho?');">
+                        <button type="submit" class="btn-approve">Duyệt đơn</button>
+                      </form>
+                      {% endif %}
+                      {% if is_admin %}
+                      <a href="{{ url_for('edit_order', id=order[0]) }}" class="btn-secondary">Sửa</a>
+                      <form class="delete-form" method="POST" action="{{ url_for('delete_order', id=order[0]) }}" onsubmit="return confirm('Bạn có chắc muốn xóa đơn hàng này không?');">
+                        <button type="submit" class="btn-danger">Xóa</button>
+                      </form>
+                      {% endif %}
+                    </div>
+                  </td>
+                </tr>
+                {% else %}
+                <tr><td class="empty-state" colspan="7"><strong>Chưa có đơn mua</strong>Các đơn mua mới sẽ xuất hiện tại đây.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </section>
+        </div>
+      </main>
+    </div>
+    <script src="{{ url_for('static', filename='admin-pages.js') }}" defer></script>
+    <script>
+      function toggleOrderForm(show) {
+        document.getElementById("order-form").hidden = !show;
+      }
+    </script>
+  </body>
+</html>

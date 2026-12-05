@@ -1,0 +1,12 @@
+{% extends "store/base.html" %}
+{% block title %}{{ product['name'] }} — {{ store_brand }}{% endblock %}
+{% block content %}
+<div class="wrap breadcrumb"><a href="{{ url_for('home') }}">Trang chủ</a><span>›</span><a href="{{ url_for('product_catalog', category=product['category'], pet_type=product['pet_type'] if product['category'] == 'pet' else '', subcategory=product['subcategory']) }}">{{ pet_types[product['pet_type']] if product['category'] == 'pet' and product['pet_type'] in pet_types else product_subcategories[product['category']][product['subcategory']] if product['subcategory'] in product_subcategories.get(product['category'], {}) else categories[product['category']] }}</a><span>›</span><span>{{ product['name'] }}</span></div>
+<section class="wrap product-detail">
+  <div class="detail-visual product-visual-{{ product['category'] }}"><img src="{{ product|product_image }}" alt="{{ product['name'] }}" /></div>
+  <div class="detail-copy"><span class="eyebrow">{{ pet_types[product['pet_type']] if product['category'] == 'pet' and product['pet_type'] in pet_types else product_subcategories[product['category']][product['subcategory']] if product['subcategory'] in product_subcategories.get(product['category'], {}) else categories[product['category']] }}</span><h1>{{ product['name'] }}</h1><strong class="detail-price">{{ product['price']|vnd }}</strong><p>{{ product['description'] or 'Một lựa chọn đáng yêu dành cho người bạn nhỏ của bạn.' }}</p>
+    {% if product['stock'] > 0 %}<p class="stock-note">✓ Còn {{ product['stock'] }} sản phẩm</p><form method="post" action="{{ url_for('add_to_cart', product_id=product['id']) }}"><button class="button button-dark" type="submit">Thêm vào giỏ hàng <span>＋</span></button></form>{% else %}<p class="stock-out">Sản phẩm tạm hết hàng</p>{% endif %}
+    <div class="detail-note"><span>♡</span><p>Chọn mua tại Hana, tụi mình luôn sẵn lòng tư vấn để bé có trải nghiệm tốt nhất.</p></div>
+  </div>
+</section>
+{% endblock %}

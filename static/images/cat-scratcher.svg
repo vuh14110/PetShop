@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720" role="img" aria-labelledby="title">
+  <title id="title">Trụ cào móng cho mèo kèm bóng treo</title>
+  <rect width="720" height="720" rx="32" fill="#f3ecdf"/>
+  <ellipse cx="360" cy="595" rx="196" ry="28" fill="#ded4c3"/>
+  <path d="M230 544h260l-25 42H255z" fill="#a68a68"/>
+  <path d="M251 535h218v21H251z" fill="#c3a27b"/>
+  <rect x="324" y="242" width="72" height="297" rx="15" fill="#c69b6c"/>
+  <path d="M326 262h68m-68 22h68m-68 22h68m-68 22h68m-68 22h68m-68 22h68m-68 22h68m-68 22h68m-68 22h68m-68 22h68m-68 22h68" stroke="#ead8bd" stroke-width="9"/>
+  <path d="M360 246V168" stroke="#837959" stroke-width="6"/>
+  <circle cx="360" cy="147" r="31" fill="#d48167"/>
+  <path d="M326 190l-23 29m91-29 23 29" stroke="#837959" stroke-linecap="round" stroke-width="6"/>
+  <path d="M250 526c-46-57-30-132 19-153 41-18 75 16 54 51-13 21-39 19-49 2 3 44 42 70 86 69" fill="#89906c"/>
+  <text x="360" y="661" fill="#71634f" font-family="sans-serif" font-size="25" text-anchor="middle">TRỤ CÀO MÓNG</text>
+</svg>

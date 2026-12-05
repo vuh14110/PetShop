@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720" role="img" aria-labelledby="title">
+  <title id="title">Minh họa nhím kiểng</title>
+  <rect width="720" height="720" fill="#f3ecdf"/>
+  <path d="M150 451l-43-82 83 24-25-101 91 48 2-111 78 73 36-108 48 91 75-66-8 103 97-32-53 87c24 78-18 171-99 199H245c-83-23-125-67-95-125z" fill="#806c57"/>
+  <ellipse cx="368" cy="482" rx="207" ry="139" fill="#d2a47d"/>
+  <ellipse cx="458" cy="421" rx="104" ry="84" fill="#e8c9a9"/>
+  <circle cx="501" cy="397" r="13" fill="#3b3029"/>
+  <ellipse cx="556" cy="447" rx="24" ry="18" fill="#8d564a"/>
+  <path d="M466 456c22 20 48 23 68 9" fill="none" stroke="#74584d" stroke-linecap="round" stroke-width="8"/>
+  <path d="M261 574l-27 48m171-39 10 48" fill="none" stroke="#82614d" stroke-linecap="round" stroke-width="26"/>
+  <text x="360" y="678" fill="#71634f" font-family="sans-serif" font-size="27" text-anchor="middle">NHÍM KIỂNG</text>
+</svg>

@@ -1,0 +1,26 @@
+{% extends "admin/base.html" %}
+{% block title %}Tin nhắn khách hàng — {{ store_brand }}{% endblock %}
+{% block breadcrumb %}Tin nhắn khách hàng{% endblock %}
+{% block page_title %}Tin nhắn khách hàng{% endblock %}
+{% block page_subtitle %}Xem lời nhắn và liên hệ lại theo số điện thoại khách để lại.{% endblock %}
+{% block content %}
+{% set new_count = messages|selectattr('status', 'equalto', 'new')|list|length %}
+<section class="admin-metrics report-metrics">
+  <div class="metric-tile metric-peach"><span class="metric-icon">✉</span><span class="metric-label">Chưa xử lý</span><strong>{{ new_count }}</strong><small>tin nhắn cần phản hồi</small></div>
+  <div class="metric-tile metric-green"><span class="metric-icon">✓</span><span class="metric-label">Đã xử lý</span><strong>{{ messages|length - new_count }}</strong><small>đã liên hệ khách hàng</small></div>
+</section>
+<section class="admin-panel table-panel message-inbox">
+  <div class="panel-heading"><div><span class="eyebrow">HỘP THƯ ĐẾN</span><h2>Lời nhắn mới nhất</h2></div></div>
+  {% for item in messages %}
+  <article class="customer-message">
+    <div class="customer-message-heading"><div><strong>{{ item['sender_name'] }}</strong><a href="tel:{{ item['phone'] }}">{{ item['phone'] }}</a></div><span class="badge {{ 'badge-pending' if item['status'] == 'new' else 'badge-active' }}">{{ 'Chưa xử lý' if item['status'] == 'new' else 'Đã xử lý' }}</span></div>
+    <div class="customer-message-thread"><div class="chat-bubble chat-bubble-customer">{{ item['message'] }}</div>{% if item['staff_reply'] %}<div class="chat-bubble chat-bubble-shop"><strong>Shop đã trả lời</strong><br />{{ item['staff_reply'] }}</div>{% endif %}</div>
+    <form class="admin-reply-form" method="post" action="{{ url_for('reply_to_customer_message', message_id=item['id']) }}">
+      <label for="reply-{{ item['id'] }}">Trả lời khách hàng</label>
+      <textarea id="reply-{{ item['id'] }}" name="reply" rows="2" maxlength="2000" placeholder="Nhập nội dung phản hồi..." required>{{ item['staff_reply'] }}</textarea>
+      <div class="customer-message-footer"><small>{{ item['created_at'] }}</small><div class="customer-message-actions"><a class="button button-outline button-small" href="tel:{{ item['phone'] }}">Gọi khách</a><button class="button button-dark button-small" type="submit">{{ 'Cập nhật trả lời' if item['staff_reply'] else 'Gửi trả lời' }}</button></div></div>
+    </form>
+  </article>
+  {% else %}<div class="admin-empty">Chưa có tin nhắn nào. Tin nhắn khách gửi sẽ xuất hiện ở đây.</div>{% endfor %}
+</section>
+{% endblock %}

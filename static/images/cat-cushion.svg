@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720" role="img" aria-labelledby="title">
+  <title id="title">Đệm nằm tròn mềm mại cho mèo</title>
+  <rect width="720" height="720" rx="32" fill="#f3ecdf"/>
+  <ellipse cx="360" cy="541" rx="255" ry="70" fill="#d8c8b2"/>
+  <ellipse cx="360" cy="480" rx="250" ry="150" fill="#89906c"/>
+  <ellipse cx="360" cy="450" rx="203" ry="106" fill="#c9bea1"/>
+  <ellipse cx="360" cy="431" rx="159" ry="74" fill="#efe5d4"/>
+  <path d="M180 493c58-51 109-51 162 0m35 4c44-44 91-47 144-2" fill="none" stroke="#a6a084" stroke-linecap="round" stroke-width="8"/>
+  <path d="M260 377l22-55 38 36m111 19-13-57-43 34" fill="#d29a7c"/>
+  <circle cx="326" cy="386" r="8" fill="#51483e"/>
+  <circle cx="394" cy="386" r="8" fill="#51483e"/>
+  <path d="M352 405l10 8 10-8m-10 8c-8 13-18 15-28 7m28-7c8 13 18 15 28 7" fill="none" stroke="#806457" stroke-linecap="round" stroke-width="5"/>
+  <text x="360" y="661" fill="#71634f" font-family="sans-serif" font-size="25" text-anchor="middle">ĐỆM NẰM CHO MÈO</text>
+</svg>

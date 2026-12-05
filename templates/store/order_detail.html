@@ -1,0 +1,21 @@
+{% extends "store/base.html" %}
+{% block title %}Đơn hàng #{{ order['id'] }} — {{ store_brand }}{% endblock %}
+{% block content %}
+<section class="page-hero page-hero-short"><div class="wrap"><span class="eyebrow">CHI TIẾT ĐƠN HÀNG</span><h1>Đơn hàng #{{ order['id'] }}</h1></div></section>
+<section class="wrap order-detail-layout">
+  <article class="panel-card">
+    <div class="order-detail-heading"><div><span class="eyebrow">TRẠNG THÁI</span><span class="badge badge-{{ order['status'] }}">{{ order_statuses[order['status']] }}</span></div><strong>{{ order['created_at'] }}</strong></div>
+    <div class="order-items">
+      {% for item in items %}
+      <div><span><strong>{{ item['product_name'] }}</strong><small>{{ item['quantity'] }} × {{ item['unit_price']|vnd }}</small></span><strong>{{ (item['quantity'] * item['unit_price'])|vnd }}</strong></div>
+      {% endfor %}
+    </div>
+    <div class="summary-total"><span>Tổng tiền hàng</span><strong>{{ order['total']|vnd }}</strong></div>
+    <p>Phương thức thanh toán: <strong>{{ payment_methods.get(order['payment_method'], 'Thanh toán khi nhận hàng') }}</strong></p>
+    {% if order['status'] == 'pending' %}
+    <form method="post" action="{{ url_for('cancel_my_order', order_id=order['id']) }}" onsubmit="return confirm('Bạn có chắc muốn hủy đơn hàng này?');"><button class="button button-outline" type="submit">Hủy đơn hàng</button></form>
+    {% endif %}
+  </article>
+  <aside class="panel-card order-address"><span class="eyebrow">THÔNG TIN NHẬN HÀNG</span><strong>{{ order['customer_name'] }}</strong><p>{{ order['phone'] }}</p><p>{{ order['address'] }}</p><a class="text-link" href="{{ url_for('my_orders') }}">← Quay lại tài khoản</a></aside>
+</section>
+{% endblock %}

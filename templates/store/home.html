@@ -1,0 +1,46 @@
+{% extends "store/base.html" %}
+{% block title %}{{ store_brand }} — {{ store_tagline }}{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow eyebrow-light">{{ store_tagline|upper }}</span>
+    <h1>Nhà có thêm bé,<br />ngày vui thêm <em>nhiều.</em></h1>
+    <p>Từ người bạn bốn chân đầu tiên đến món đồ chơi bé mê — chúng mình chọn những điều tốt lành cho cả nhà.</p>
+    <div class="hero-actions"><a class="button button-light" href="{{ url_for('product_catalog') }}">Khám phá cửa hàng <span>↗</span></a><a class="hero-quiet-link" href="{{ url_for('services') }}">Dịch vụ chăm sóc <span>→</span></a></div>
+    <div class="hero-trust"><span>♡</span><div><strong>Được yêu thương, chăm sóc</strong><small>Như thành viên trong gia đình</small></div></div>
+  </div>
+  <div class="hero-art">
+    <img src="{{ url_for('static', filename='images/hero-puppy.jpg') }}" alt="Hai chú chó con đang chơi giữa vườn hoa" fetchpriority="high" />
+    <div class="floating-note note-top">đáng yêu<br /><strong>hết nấc</strong></div><div class="floating-note note-bottom">♡ made with care</div>
+  </div>
+</section>
+<section class="benefit-strip wrap">
+  <div><span>✿</span><strong>Chọn lọc kỹ càng</strong><small>Sản phẩm tốt cho bé</small></div>
+  <div><span>♡</span><strong>Chăm sóc tận tâm</strong><small>Đội ngũ yêu động vật</small></div>
+  <div><span>⌂</span><strong>Giao hàng tiện lợi</strong><small>Đến tận cửa nhà bạn</small></div>
+</section>
+<section class="section wrap">
+  <div class="section-heading"><div><span class="eyebrow">GÓC NHỎ CỦA BÉ</span><h2>Điều gì làm bé vui?</h2></div><a class="text-link" href="{{ url_for('product_catalog') }}">Xem tất cả <span>→</span></a></div>
+  <div class="category-grid">
+    <a class="category-tile category-pet" href="{{ url_for('product_catalog', category='pet') }}"><img src="{{ url_for('static', filename='images/dog.jpg') }}" alt="" loading="lazy" decoding="async" /><strong>Thú cưng</strong><small>Chó, mèo, hamster và sóc</small><b>↗</b></a>
+    <a class="category-tile category-food" href="{{ url_for('product_catalog', category='food') }}"><img src="{{ url_for('static', filename='images/cat-kibble.jpg') }}" alt="" loading="lazy" decoding="async" /><strong>Thức ăn</strong><small>Ngon miệng, đủ dưỡng chất</small><b>↗</b></a>
+    <a class="category-tile category-accessory" href="{{ url_for('product_catalog', category='accessory') }}"><img src="{{ url_for('static', filename='images/pet-collar-dog.jpg') }}" alt="" loading="lazy" decoding="async" /><strong>Phụ kiện</strong><small>Thêm xinh, thêm tiện nghi</small><b>↗</b></a>
+    <a class="category-tile category-care" href="{{ url_for('services') }}"><img src="{{ url_for('static', filename='images/pet-grooming.jpg') }}" alt="" loading="lazy" decoding="async" /><strong>Chăm sóc</strong><small>Nuông chiều bé một chút</small><b>↗</b></a>
+  </div>
+</section>
+<section class="section section-tint">
+  <div class="wrap">
+    <div class="section-heading"><div><span class="eyebrow">ĐƯỢC BÉ YÊU THÍCH</span><h2>Món nhỏ, niềm vui to</h2></div><a class="text-link" href="{{ url_for('product_catalog') }}">Xem cửa hàng <span>→</span></a></div>
+    <div class="product-grid">{% for product in products %}{% include "store/_product_card.html" %}{% else %}<div class="empty-state">Sản phẩm mới đang được chuẩn bị. Ghé lại sau nhé!</div>{% endfor %}</div>
+  </div>
+</section>
+<section class="care-banner wrap">
+  <div class="care-art"><img src="{{ url_for('static', filename='images/pet-grooming.jpg') }}" alt="Nhân viên đang nhẹ nhàng tỉa lông cho chó nhỏ" loading="lazy" decoding="async" /></div>
+  <div><span class="eyebrow">SPA NHẸ NHÀNG CHO BÉ</span><h2>Bé sạch thơm,<br />cả nhà vui.</h2><p>Tắm gội, chăm sóc lông và móng — từng bước đều thật dịu dàng.</p><a class="button button-dark" href="{{ url_for('services') }}">Xem dịch vụ <span>→</span></a></div>
+</section>
+<section class="section wrap">
+  <div class="section-heading"><div><span class="eyebrow">CHÚNG MÌNH CÓ THỂ GIÚP</span><h2>Chăm sóc bé theo cách bé thích</h2></div><a class="text-link" href="{{ url_for('services') }}">Tất cả dịch vụ <span>→</span></a></div>
+  <div class="service-preview-grid">{% for service in services %}<article class="service-preview"><span class="service-icon">{% if loop.index == 1 %}🫧{% elif loop.index == 2 %}✂️{% else %}🐾{% endif %}</span><div><h3>{{ service['name'] }}</h3><p>{{ service['description'] }}</p><strong>{{ service['price']|vnd }}</strong></div></article>{% endfor %}</div>
+</section>
+<section class="newsletter wrap"><div><span class="eyebrow">LỜI NHẮN TỪ {{ store_short_name|upper }}</span><h2>Gửi bé một chiếc ôm nhé.</h2><p>Gọi cho chúng mình nếu bạn cần tư vấn chọn sản phẩm hay đặt lịch chăm sóc.</p><small class="newsletter-address">{{ store_address }} · {{ store_hours }}</small></div><a class="button button-dark" href="tel:{{ store_phone_href }}">Gọi {{ store_phone_display }} <span>↗</span></a></section>
+{% endblock %}

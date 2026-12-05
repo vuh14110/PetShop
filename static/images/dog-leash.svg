@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720" role="img" aria-labelledby="title">
+  <title id="title">Dây dắt chó màu xanh olive</title>
+  <rect width="720" height="720" rx="32" fill="#f3ecdf"/>
+  <ellipse cx="360" cy="590" rx="235" ry="28" fill="#ded4c3"/>
+  <path d="M280 157c-64 73-48 180 21 233 39 30 81 35 120 16 46-23 84-71 84-126" fill="none" stroke="#7d865b" stroke-linecap="round" stroke-width="53"/>
+  <path d="M280 157c-64 73-48 180 21 233 39 30 81 35 120 16 46-23 84-71 84-126" fill="none" stroke="#a5ad7d" stroke-linecap="round" stroke-width="10" stroke-dasharray="3 24"/>
+  <path d="M490 269c-29-18-45-48-37-75 6-20 26-30 42-19 13 9 15 27 7 40l-10 16c-9 15-1 37 17 47" fill="none" stroke="#b98e57" stroke-linecap="round" stroke-width="13"/>
+  <path d="M495 276l30 19-17 27-29-20z" fill="#b98e57"/>
+  <circle cx="507" cy="306" r="7" fill="#f3ecdf"/>
+  <rect x="237" y="132" width="88" height="48" rx="22" transform="rotate(-48 237 132)" fill="#7d865b"/>
+  <text x="360" y="661" fill="#71634f" font-family="sans-serif" font-size="25" text-anchor="middle">DÂY DẮT CHÓ</text>
+</svg>

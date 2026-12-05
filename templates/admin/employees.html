@@ -1,0 +1,11 @@
+{% extends "admin/base.html" %}
+{% block title %}Nhân viên — {{ store_brand }}{% endblock %}
+{% block breadcrumb %}Nhân viên{% endblock %}
+{% block page_title %}Đội ngũ Hana{% endblock %}
+{% block page_subtitle %}Tạo tài khoản nhân viên và phân quyền truy cập hệ thống.{% endblock %}
+{% block content %}
+<section class="admin-panel product-create"><div class="panel-heading"><div><span class="eyebrow">THÊM THÀNH VIÊN</span><h2>Tạo tài khoản nhân viên</h2></div></div>
+<form class="admin-form-grid" method="post"><label>Họ và tên<input name="name" required /></label><label>Tên đăng nhập<input name="username" autocomplete="off" required /></label><label>Số điện thoại<input name="phone" type="tel" /></label><label>Mật khẩu tạm thời<input name="password" type="password" minlength="8" required /></label><label>Vai trò<select name="role"><option value="staff">Nhân viên</option><option value="admin">Quản trị viên</option></select></label><div class="form-span"><button class="button button-dark" type="submit">Tạo tài khoản <span>＋</span></button></div></form>
+</section>
+<section class="admin-panel table-panel"><div class="panel-heading"><div><span class="eyebrow">TÀI KHOẢN CÓ QUYỀN TRUY CẬP</span><h2>Nhân sự cửa hàng</h2></div></div><div class="responsive-table"><table><thead><tr><th>Nhân viên</th><th>Tên đăng nhập</th><th>Điện thoại</th><th>Vai trò</th><th>Trạng thái</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead><tbody>{% for employee in employees %}<tr><td><strong>{{ employee['name'] }}</strong></td><td>{{ employee['username'] }}</td><td>{{ employee['phone'] or '—' }}</td><td><span class="badge {{ 'badge-active' if employee['role']=='admin' else 'badge-muted' }}">{{ 'Quản trị viên' if employee['role']=='admin' else 'Nhân viên' }}</span></td><td><span class="badge {{ 'badge-active' if employee['active'] else 'badge-muted' }}">{{ 'Đang hoạt động' if employee['active'] else 'Đã khóa' }}</span></td><td>{{ employee['created_at'] }}</td><td>{% if employee['id'] != session.get('user_id') %}<form method="post" action="{{ url_for('toggle_employee', user_id=employee['id']) }}"><button class="button button-outline button-small" type="submit">{{ 'Khóa' if employee['active'] else 'Mở khóa' }}</button></form>{% else %}<small class="table-sub">Tài khoản của bạn</small>{% endif %}</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

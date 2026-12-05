@@ -1,0 +1,25 @@
+{% extends "admin/base.html" %}
+{% block title %}Tổng quan — {{ store_brand }}{% endblock %}
+{% block page_subtitle %}Chào {{ session.get('name', 'bạn') }}! Đây là nhịp đập cửa hàng hôm nay.{% endblock %}
+{% block content %}
+<section class="admin-metrics">
+  <a class="metric-tile metric-green" href="{{ url_for('admin_products') }}"><span class="metric-icon">▦</span><span class="metric-label">Sản phẩm đang bán</span><strong>{{ metrics.products }}</strong><small>mặt hàng trong cửa hàng</small></a>
+  <a class="metric-tile metric-peach" href="{{ url_for('admin_customers') if current_role == 'admin' else url_for('admin_orders') }}"><span class="metric-icon">♙</span><span class="metric-label">Khách hàng</span><strong>{{ metrics.customers }}</strong><small>hồ sơ đã ghi nhận</small></a>
+  <a class="metric-tile metric-lilac" href="{{ url_for('admin_orders') }}"><span class="metric-icon">▤</span><span class="metric-label">Đơn hôm nay</span><strong>{{ metrics.orders_today }}</strong><small>{{ metrics.pending_orders }} đơn chờ xác nhận</small></a>
+  <a class="metric-tile metric-yellow" href="{{ url_for('admin_reports') }}"><span class="metric-icon">↗</span><span class="metric-label">Doanh thu tháng</span><strong class="metric-money">{{ metrics.revenue_month|vnd }}</strong><small>từ đơn đã xác nhận</small></a>
+</section>
+<section class="admin-shortcuts">
+  <a href="{{ url_for('admin_products') }}#add-product"><span>＋</span><div><strong>Thêm sản phẩm</strong><small>Tạo mặt hàng mới</small></div></a>
+  <a href="{{ url_for('admin_products') }}#inventory"><span>⇧</span><div><strong>Nhập kho</strong><small>Cập nhật số lượng</small></div></a>
+  <a href="{{ url_for('admin_orders') }}"><span>▤</span><div><strong>Xử lý đơn hàng</strong><small>{{ metrics.pending_orders }} đơn cần xem</small></div></a>
+  <a href="{{ url_for('admin_appointments') }}"><span>♡</span><div><strong>Lịch chăm sóc</strong><small>{{ metrics.appointments_today }} lịch hôm nay</small></div></a>
+</section>
+<section class="admin-columns">
+  <div class="admin-panel"><div class="panel-heading"><div><span class="eyebrow">MỚI NHẤT</span><h2>Đơn hàng gần đây</h2></div><a class="text-link" href="{{ url_for('admin_orders') }}">Tất cả →</a></div>
+    {% if recent_orders %}<div class="responsive-table"><table><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Ngày tạo</th><th>Tổng tiền</th><th>Trạng thái</th></tr></thead><tbody>{% for order in recent_orders %}<tr><td class="table-strong">#{{ order['id'] }}</td><td>{{ order['customer_name'] }}</td><td>{{ order['created_at'] }}</td><td>{{ order['total']|vnd }}</td><td><span class="badge badge-{{ order['status'] }}">{{ order_statuses[order['status']] }}</span></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="admin-empty">Đơn hàng mới sẽ xuất hiện tại đây.</div>{% endif %}
+  </div>
+  <div class="admin-panel"><div class="panel-heading"><div><span class="eyebrow">CẦN ĐỂ Ý</span><h2>Sắp hết hàng</h2></div><a class="text-link" href="{{ url_for('admin_products') }}">Quản lý kho →</a></div>
+    {% for product in low_stock_products %}<div class="stock-row"><span class="stock-emoji">{{ product['icon'] }}</span><span><strong>{{ product['name'] }}</strong><small>{{ categories[product['category']] }}</small></span><b class="{% if product['stock'] == 0 %}text-danger{% else %}text-warn{% endif %}">{{ product['stock'] }} còn</b></div>{% else %}<div class="admin-empty">Tồn kho đang ổn định. Tuyệt vời!</div>{% endfor %}
+  </div>
+</section>
+{% endblock %}

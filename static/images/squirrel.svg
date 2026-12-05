@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720" role="img" aria-labelledby="title">
+  <title id="title">Minh họa sóc cảnh</title>
+  <rect width="720" height="720" fill="#f3ecdf"/>
+  <path d="M454 496c159-46 198-200 105-269-68-50-143 9-116 75 18 43 74 47 98 14 8 73-54 123-135 130z" fill="#b97d4f"/>
+  <path d="M475 340c28-43 84-43 97-24 8 73-54 123-135 130l-25-53z" fill="#ead5bd"/>
+  <ellipse cx="345" cy="451" rx="151" ry="178" fill="#bd8051"/>
+  <ellipse cx="351" cy="482" rx="88" ry="130" fill="#f0dfc9"/>
+  <circle cx="279" cy="286" r="82" fill="#bd8051"/>
+  <path d="M217 245l-31-101 99 61m49 40 48-94 22 119" fill="#bd8051"/>
+  <path d="M213 232l-12-43 44 27m99 18 22-42 9 55" fill="#e7b9a5"/>
+  <ellipse cx="283" cy="296" rx="10" ry="14" fill="#382f2a"/>
+  <ellipse cx="332" cy="333" rx="13" ry="10" fill="#8f5944"/>
+  <path d="M299 347c15 18 34 18 48 5" fill="none" stroke="#6e493b" stroke-linecap="round" stroke-width="7"/>
+  <path d="M260 573l-57 45m213-45 57 45" fill="none" stroke="#9d6845" stroke-linecap="round" stroke-width="34"/>
+  <text x="360" y="678" fill="#71634f" font-family="sans-serif" font-size="27" text-anchor="middle">SÓC CẢNH</text>
+</svg>

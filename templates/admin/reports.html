@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+{% block title %}Báo cáo thống kê — {{ store_brand }}{% endblock %}
+{% block breadcrumb %}Báo cáo thống kê{% endblock %}
+{% block page_title %}Báo cáo thống kê{% endblock %}
+{% block page_subtitle %}Theo dõi doanh thu bán hàng và tình hình tồn kho.{% endblock %}
+{% block content %}
+<div class="report-toolbar"><form method="get"><label>Khoảng thời gian<select class="admin-select" name="period" onchange="this.form.submit()"><option value="7" {% if period=='7' %}selected{% endif %}>7 ngày gần nhất</option><option value="30" {% if period=='30' %}selected{% endif %}>30 ngày gần nhất</option><option value="90" {% if period=='90' %}selected{% endif %}>90 ngày gần nhất</option></select></label></form></div>
+<section class="admin-metrics report-metrics"><div class="metric-tile metric-green"><span class="metric-icon">↗</span><span class="metric-label">Doanh thu ghi nhận</span><strong class="metric-money">{{ revenue|vnd }}</strong><small>{{ period }} ngày gần nhất</small></div><div class="metric-tile metric-peach"><span class="metric-icon">▤</span><span class="metric-label">Đơn hàng thành công</span><strong>{{ order_count }}</strong><small>đã xác nhận hoặc hoàn tất</small></div><div class="metric-tile metric-lilac"><span class="metric-icon">▦</span><span class="metric-label">Mặt hàng bán chạy</span><strong>{{ top_products|length }}</strong><small>nhóm mặt hàng có giao dịch</small></div></section>
+<section class="admin-columns report-columns">
+  <div class="admin-panel"><div class="panel-heading"><div><span class="eyebrow">DOANH THU THEO NGÀY</span><h2>Nhịp bán hàng</h2></div></div>
+    <div class="revenue-chart" data-chart="revenue" aria-label="Biểu đồ doanh thu từng ngày">{% for item in daily_revenue %}<div class="chart-column" title="{{ item['day'] }}: {{ item['total']|vnd }}"><span class="chart-value">{{ item['total']|vnd }}</span><div class="chart-track"><i style="height: {{ (item['total'] / max_revenue * 100) if max_revenue else 0 }}%"></i></div><small>{{ item['day'][5:] }}</small></div>{% endfor %}</div>
+  </div>
+  <div class="admin-panel"><div class="panel-heading"><div><span class="eyebrow">ĐƯỢC CHỌN NHIỀU</span><h2>Sản phẩm bán chạy</h2></div></div>{% for item in top_products %}<div class="rank-row"><span class="rank-number">{{ loop.index }}</span><span><strong>{{ item['product_name'] }}</strong><small>{{ item['sold'] }} sản phẩm</small></span><b>{{ item['revenue']|vnd }}</b></div>{% else %}<div class="admin-empty">Chưa có sản phẩm bán ra.</div>{% endfor %}</div>
+</section>
+<section class="analytics-grid">
+  <div class="admin-panel analytics-panel"><div class="panel-heading"><div><span class="eyebrow">TỒN KHO HIỆN TẠI</span><h2>Số lượng theo danh mục</h2></div></div>
+    <div class="analytics-bars" data-chart="inventory-stock">{% for item in inventory_chart %}<div class="analytics-bar-row"><div class="analytics-bar-label"><strong>{{ categories[item['category']] }}</strong><span>{{ item['stock_quantity'] }} sản phẩm · {{ item['product_count'] }} mặt hàng · {{ item['stock_value']|vnd }}</span></div><div class="analytics-track" role="img" aria-label="{{ categories[item['category']] }}: {{ item['stock_quantity'] }} sản phẩm"><i style="width: {{ (item['stock_quantity'] / max_stock_quantity * 100) if max_stock_quantity else 0 }}%"></i></div><b>{{ item['stock_quantity'] }}</b></div>{% endfor %}</div>
+    <p class="chart-note">Giá trị tồn kho ước tính theo giá bán, không phải giá vốn.</p>
+  </div>
+  <div class="admin-panel analytics-panel"><div class="panel-heading"><div><span class="eyebrow">TÌNH TRẠNG HÀNG</span><h2>Mặt hàng theo mức tồn</h2></div></div>
+    <div class="stock-level-chart" data-chart="stock-levels">
+      {% for label, count, class_name in [('Còn hàng', stock_distribution['healthy_stock'], 'stock-healthy'), ('Sắp hết (1–5)', stock_distribution['low_stock'], 'stock-low'), ('Hết hàng', stock_distribution['out_of_stock'], 'stock-empty')] %}
+      <div class="stock-level-row"><span>{{ label }}</span><div class="analytics-track"><i class="{{ class_name }}" style="width: {{ (count / stock_distribution['product_count'] * 100) if stock_distribution['product_count'] else 0 }}%"></i></div><strong>{{ count }}</strong></div>
+      {% endfor %}
+    </div><p class="chart-note">{{ stock_distribution['product_count'] }} mặt hàng trong danh mục, gồm cả sản phẩm đang ẩn.</p>
+  </div>
+</section>
+<section class="admin-panel category-report"><div class="panel-heading"><div><span class="eyebrow">DOANH THU THEO DANH MỤC</span><h2>Đóng góp trong {{ period }} ngày</h2></div></div>
+  <div class="analytics-bars category-revenue-chart" data-chart="category-revenue">{% for row in category_summary %}<div class="analytics-bar-row"><div class="analytics-bar-label"><strong>{{ categories[row['category']] }}</strong><span>{{ row['sold'] }} sản phẩm đã bán</span></div><div class="analytics-track" role="img" aria-label="{{ categories[row['category']] }}: {{ row['revenue']|vnd }}"><i class="revenue-fill" style="width: {{ (row['revenue'] / max_category_revenue * 100) if max_category_revenue else 0 }}%"></i></div><b>{{ row['revenue']|vnd }}</b></div>{% else %}<div class="admin-empty">Chưa có doanh thu theo danh mục.</div>{% endfor %}</div>
+</section>
+{% endblock %}

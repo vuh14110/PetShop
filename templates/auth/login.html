@@ -1,0 +1,5 @@
+{% extends "store/base.html" %}
+{% block title %}Đăng nhập — {{ store_brand }}{% endblock %}
+{% block content %}
+<section class="auth-wrap"><div class="auth-art"><span>🐈</span><i>♡</i><div><strong>Chào bạn trở lại!</strong><small>Góc nhỏ của bé vẫn ở đây.</small></div></div><form class="auth-card" method="post" action="{{ url_for('login', next=request.args.get('next', '')) }}"><span class="eyebrow">{{ store_brand|upper }}</span><h1>Đăng nhập</h1><p>Khách hàng theo dõi đơn mua; quản trị viên và nhân viên vào khu vực quản lý.</p><label>Tên đăng nhập<input name="username" autocomplete="username" required autofocus /></label><label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required /></label><label class="remember-login"><input type="checkbox" name="remember" value="1" /> Ghi nhớ đăng nhập trên thiết bị này</label><button class="button button-dark button-full" type="submit">Đăng nhập <span>→</span></button><div class="auth-bottom">Chưa có tài khoản khách hàng? <a href="{{ url_for('register') }}">Tạo tài khoản</a></div></form></section>
+{% endblock %}

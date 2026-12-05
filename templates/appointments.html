@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lịch chăm sóc - Pet Shop</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin-pages.css') }}" />
+  </head>
+  <body class="admin-page">
+    <header class="header">
+      <div class="logo">🐾 Pet Shop</div>
+      <div class="admin-account">
+        <span>👤 {{ session.get('username') }}</span>
+        <a href="{{ url_for('logout') }}">Đăng xuất</a>
+      </div>
+    </header>
+
+    <div class="container">
+      <nav class="sidebar" aria-label="Điều hướng quản trị">
+        <a href="{{ url_for('home') }}">🏠 Tổng quan</a>
+        <a href="{{ url_for('pets') }}">🐶 Thú cưng</a>
+        <a href="{{ url_for('customers') }}">👤 Khách hàng</a>
+        <a href="{{ url_for('services') }}">🛁 Dịch vụ chăm sóc</a>
+        <a class="active" href="{{ url_for('appointments') }}">📅 Lịch chăm sóc</a>
+        <a href="{{ url_for('orders') }}">📦 Đơn mua</a>
+      </nav>
+
+      <main class="content">
+        <div class="page-wrap">
+          <section class="page-heading">
+            <div>
+              <h1>Lịch chăm sóc</h1>
+              <p>Lịch hẹn dịch vụ và thông tin khách hàng tại cửa hàng.</p>
+            </div>
+            <div class="page-actions">
+              <button class="btn-primary" type="button" onclick="toggleAppointmentForm(true)">+ Tạo lịch hẹn</button>
+            </div>
+          </section>
+
+          <section id="appointment-form" class="panel form-panel" {% if not error %}hidden{% endif %}>
+            <h2>Tạo lịch chăm sóc</h2>
+            {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+            <form method="POST" action="{{ url_for('appointments') }}" class="form-grid">
+              <label>Khách hàng
+                <select name="customer" required>
+                  <option value="">-- Chọn khách hàng --</option>
+                  {% for customer in customers %}<option value="{{ customer[0] }}">{{ customer[1] }}</option>{% endfor %}
+                </select>
+              </label>
+              <label>Dịch vụ chăm sóc
+                <select name="service" required>
+                  <option value="">-- Chọn dịch vụ --</option>
+                  {% for service in services %}<option value="{{ service[0] }}">{{ service[1] }} · {{ "{:,.0f}".format(service[2]) }} đ</option>{% endfor %}
+                </select>
+              </label>
+              <label>Ngày hẹn<input type="date" name="date" min="{{ dashboard_date.strftime('%Y-%m-%d') }}" required /></label>
+              <label>Giờ hẹn<input type="time" name="time" required /></label>
+              <div class="form-actions form-span">
+                <button class="btn-primary" type="submit">Lưu lịch hẹn</button>
+                <button class="btn-secondary" type="button" onclick="toggleAppointmentForm(false)">Hủy</button>
+              </div>
+            </form>
+          </section>
+
+          {% set counts = namespace(today=0, upcoming=0, past=0) %}
+          {% for appointment in appointments %}
+            {% if appointment[3].date() == dashboard_date.date() %}{% set counts.today = counts.today + 1 %}{% endif %}
+            {% if appointment[3] >= dashboard_date %}{% set counts.upcoming = counts.upcoming + 1 %}{% else %}{% set counts.past = counts.past + 1 %}{% endif %}
+          {% endfor %}
+          <section class="stats-grid" aria-label="Tổng quan lịch chăm sóc">
+            <div class="stat-card"><span class="stat-label">Tổng lịch hẹn</span><strong class="stat-value">{{ appointments|length }}</strong></div>
+            <div class="stat-card"><span class="stat-label">Hẹn trong hôm nay</span><strong class="stat-value">{{ counts.today }}</strong></div>
+            <div class="stat-card"><span class="stat-label">Sắp tới</span><strong class="stat-value">{{ counts.upcoming }}</strong></div>
+            <div class="stat-card"><span class="stat-label">Đã qua</span><strong class="stat-value">{{ counts.past }}</strong></div>
+          </section>
+
+          <div class="toolbar">
+            <input class="search-box" type="search" placeholder="Tìm theo khách hàng, dịch vụ hoặc mã lịch..." data-table-search="appointments-table" />
+            <select class="filter-select" data-status-filter="appointments-table">
+              <option value="">Tất cả lịch hẹn</option>
+              <option value="upcoming">Sắp tới</option>
+              <option value="past">Đã qua</option>
+            </select>
+          </div>
+
+          <section class="panel table-scroll">
+            <table id="appointments-table">
+              <thead>
+                <tr><th>Mã lịch</th><th>Khách hàng</th><th>Dịch vụ</th><th>Ngày giờ</th><th>Trạng thái</th><th>Thao tác</th></tr>
+              </thead>
+              <tbody>
+                {% for appointment in appointments %}
+                {% set appointment_status = 'upcoming' if appointment[3] >= dashboard_date else 'past' %}
+                <tr data-search="{{ appointment[0] }} {{ appointment[1] or '' }} {{ appointment[2] or '' }}" data-status="{{ appointment_status }}">
+                  <td class="primary-cell">#{{ appointment[0] }}</td>
+                  <td class="primary-cell">{{ appointment[1] or 'Khách hàng' }}</td>
+                  <td>{{ appointment[2] or 'Dịch vụ' }}</td>
+                  <td>{{ appointment[3].strftime('%d/%m/%Y') }}<span class="secondary-cell">{{ appointment[3].strftime('%H:%M') }}</span></td>
+                  <td>
+                    {% if appointment_status == 'upcoming' %}<span class="badge badge-success">Sắp tới</span>
+                    {% else %}<span class="badge badge-neutral">Đã qua</span>{% endif %}
+                  </td>
+                  <td>
+                    <div class="row-actions">
+                      <a class="btn-secondary" href="{{ url_for('edit_appointment', id=appointment[0]) }}">Sửa</a>
+                      <form method="POST" action="{{ url_for('delete_appointment', id=appointment[0]) }}" onsubmit="return confirm('Xóa lịch hẹn này?');">
+                        <button type="submit" class="btn-danger">Xóa</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="empty-state"><strong>Chưa có lịch chăm sóc</strong>Tạo lịch hẹn đầu tiên cho khách hàng.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </section>
+        </div>
+      </main>
+    </div>
+    <script src="{{ url_for('static', filename='admin-pages.js') }}" defer></script>
+    <script>
+      function toggleAppointmentForm(show) {
+        document.getElementById("appointment-form").hidden = !show;
+      }
+    </script>
+  </body>
+</html>

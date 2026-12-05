@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sửa dữ liệu - Pet Shop</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='admin-pages.css') }}"
+    />
+  </head>
+  <body class="admin-page">
+    <div class="header">
+      <div class="logo">🐾 Pet Shop</div>
+      <div class="admin-account">
+        <span>👤 {{ session.get('username') }}</span>
+        <a href="{{ url_for('logout') }}">Đăng xuất</a>
+      </div>
+    </div>
+
+    <div class="container">
+      <nav class="sidebar" aria-label="Điều hướng quản trị">
+        <a href="{{ url_for('home') }}">🏠 Tổng quan</a>
+        <a href="{{ url_for('pets') }}">🐶 Thú cưng</a>
+        <a href="{{ url_for('customers') }}">👤 Khách hàng</a>
+        <a href="{{ url_for('services') }}">🛁 Dịch vụ chăm sóc</a>
+        <a href="{{ url_for('appointments') }}">📅 Lịch chăm sóc</a>
+        <a href="{{ url_for('orders') }}">📦 Đơn mua</a>
+      </nav>
+
+      <div class="content">
+        <div class="page-wrap">
+          <div class="page-heading">
+            <div>
+              <h1>Sửa thông tin</h1>
+              <p>Cập nhật dữ liệu cửa hàng.</p>
+            </div>
+            <div class="page-actions">
+              <a class="btn-secondary" href="{{ url_for(entity + 's') }}">Quay lại</a>
+            </div>
+          </div>
+
+        {% if entity == 'pet' %}
+        <form class="data-form" method="POST">
+          <label
+            >Tên thú cưng <input name="name" value="{{ pet[1] }}" required
+          /></label>
+          <label
+            >Loài <input name="type" value="{{ pet[2] }}" required
+          /></label>
+          <label
+            >Giống <input name="breed" value="{{ pet[3] }}" required
+          /></label>
+          <label
+            >Tuổi
+            <input
+              type="number"
+              name="age"
+              min="0"
+              value="{{ pet[4] }}"
+              required
+          /></label>
+          <label
+            >Giá
+            <input
+              type="number"
+              name="price"
+              min="0"
+              step="0.01"
+              value="{{ pet[5] }}"
+              required
+          /></label>
+          <label
+            >Số lượng
+            <input
+              type="number"
+              name="quantity"
+              min="0"
+              value="{{ pet[6] }}"
+              required
+          /></label>
+          <label
+            >Trạng thái <input name="status" value="{{ pet[7] }}" required
+          /></label>
+          <div>
+            <button class="btn-save" type="submit">Lưu</button>
+            <a class="btn-cancel" href="{{ url_for('pets') }}">Hủy</a>
+          </div>
+        </form>
+
+        {% elif entity == 'customer' %}
+        <form class="data-form" method="POST">
+          <label
+            >Họ tên <input name="name" value="{{ customer[1] }}" required
+          /></label>
+          <label
+            >Số điện thoại
+            <input name="phone" value="{{ customer[2] }}" required
+          /></label>
+          <label
+            >Địa chỉ <input name="address" value="{{ customer[3] }}" required
+          /></label>
+          <div>
+            <button class="btn-save" type="submit">Lưu</button>
+            <a class="btn-cancel" href="{{ url_for('customers') }}">Hủy</a>
+          </div>
+        </form>
+
+        {% elif entity == 'service' %}
+        <form class="data-form" method="POST">
+          <label
+            >Tên dịch vụ <input name="name" value="{{ service[1] }}" required
+          /></label>
+          <label
+            >Giá
+            <input
+              type="number"
+              name="price"
+              min="0"
+              step="0.01"
+              value="{{ service[2] }}"
+              required
+          /></label>
+          <label
+            >Mô tả
+            <textarea name="description" rows="3" required>
+{{ service[3] or '' }}</textarea
+            >
+          </label>
+          <div>
+            <button class="btn-save" type="submit">Lưu</button>
+            <a class="btn-cancel" href="{{ url_for('services') }}">Hủy</a>
+          </div>
+        </form>
+
+        {% elif entity == 'order' %}
+        <form class="data-form" method="POST">
+          <label
+            >Khách hàng
+            <select name="customer_id" required>
+              {% for customer_item in customers %}
+              <option
+                value="{{ customer_item[0] }}"
+                {%
+                if
+                customer_item[0]
+                in
+                [order[1]]
+                %}selected{%
+                endif
+                %}
+              >
+                {{ customer_item[1] }}
+              </option>
+              {% endfor %}
+            </select>
+          </label>
+          <div>
+            <button class="btn-save" type="submit">Lưu</button>
+            <a class="btn-cancel" href="{{ url_for('orders') }}">Hủy</a>
+          </div>
+        </form>
+
+        {% elif entity == 'appointment' %}
+        <form class="data-form" method="POST">
+          <label
+            >Khách hàng
+            <select name="customer" required>
+              {% for customer_item in customers %}
+              <option
+                value="{{ customer_item[0] }}"
+                {%
+                if
+                customer_item[0]
+                in
+                [appointment[1]]
+                %}selected{%
+                endif
+                %}
+              >
+                {{ customer_item[1] }}
+              </option>
+              {% endfor %}
+            </select>
+          </label>
+          <label
+            >Dịch vụ
+            <select name="service" required>
+              {% for service_item in services %}
+              <option
+                value="{{ service_item[0] }}"
+                {%
+                if
+                service_item[0]
+                in
+                [appointment[2]]
+                %}selected{%
+                endif
+                %}
+              >
+                {{ service_item[1] }}
+              </option>
+              {% endfor %}
+            </select>
+          </label>
+          <label
+            >Ngày
+            <input
+              type="date"
+              name="date"
+              value="{{ appointment[3].strftime('%Y-%m-%d') }}"
+              required
+          /></label>
+          <label
+            >Giờ
+            <input
+              type="time"
+              name="time"
+              value="{{ appointment[3].strftime('%H:%M') }}"
+              required
+          /></label>
+          <div>
+            <button class="btn-save" type="submit">Lưu</button>
+            <a class="btn-cancel" href="{{ url_for('appointments') }}">Hủy</a>
+          </div>
+        </form>
+        {% endif %}
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

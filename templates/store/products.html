@@ -1,0 +1,28 @@
+{% extends "store/base.html" %}
+{% block title %}Cửa hàng — {{ store_brand }}{% endblock %}
+{% block content %}
+<section class="page-hero"><div class="wrap"><span class="eyebrow">GÓC NHỎ CỦA BÉ</span><h1>Chọn điều bé thích.</h1><p>Những người bạn mới, bữa ăn ngon và món đồ xinh xắn cho bé.</p></div></section>
+<section class="wrap catalog-layout">
+  <aside class="catalog-sidebar"><strong>Danh mục</strong><a class="{% if not selected_category %}selected{% endif %}" href="{{ url_for('product_catalog') }}">Tất cả sản phẩm</a>{% for key, label in categories.items() %}<a class="{% if selected_category == key and not selected_pet_type and not selected_subcategory %}selected{% endif %}" href="{{ url_for('product_catalog', category=key) }}">{{ label }}</a>{% if key == 'pet' %}<div class="catalog-subcategories">{% for type_key, type_label in pet_types.items() %}<a class="{% if selected_category == 'pet' and selected_pet_type == type_key %}selected{% endif %}" href="{{ url_for('product_catalog', category='pet', pet_type=type_key) }}">{{ type_label }}</a>{% endfor %}</div>{% elif key in product_subcategories %}<div class="catalog-subcategories">{% for subcategory_key, subcategory_label in product_subcategories[key].items() %}<a class="{% if selected_category == key and selected_subcategory == subcategory_key %}selected{% endif %}" href="{{ url_for('product_catalog', category=key, subcategory=subcategory_key) }}">{{ subcategory_label }}</a>{% endfor %}</div>{% endif %}{% endfor %}</aside>
+  <div class="catalog-main">
+    <form class="catalog-search" method="get" action="{{ url_for('product_catalog') }}"><input type="hidden" name="category" value="{{ selected_category }}" /><input type="hidden" name="pet_type" value="{{ selected_pet_type }}" /><input type="hidden" name="subcategory" value="{{ selected_subcategory }}" /><input type="search" name="q" value="{{ search }}" placeholder="Tìm giống thú cưng, thức ăn, phụ kiện..." /><button type="submit">Tìm kiếm</button></form>
+    <form class="catalog-sort" method="get" action="{{ url_for('product_catalog') }}">
+      <input type="hidden" name="category" value="{{ selected_category }}" />
+      <input type="hidden" name="pet_type" value="{{ selected_pet_type }}" />
+      <input type="hidden" name="subcategory" value="{{ selected_subcategory }}" />
+      <input type="hidden" name="q" value="{{ search }}" />
+      <label>Sắp xếp
+        <select name="sort" onchange="this.form.submit()">
+          <option value="featured" {% if selected_sort == 'featured' %}selected{% endif %}>Gợi ý</option>
+          <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Mới nhất</option>
+          <option value="price-low" {% if selected_sort == 'price-low' %}selected{% endif %}>Giá thấp đến cao</option>
+          <option value="price-high" {% if selected_sort == 'price-high' %}selected{% endif %}>Giá cao đến thấp</option>
+          <option value="name" {% if selected_sort == 'name' %}selected{% endif %}>Tên A-Z</option>
+        </select>
+      </label>
+    </form>
+    <div class="catalog-meta"><span>{{ products|length }} sản phẩm{% if selected_pet_type %} · {{ pet_types[selected_pet_type] }}{% elif selected_subcategory %} · {{ product_subcategories[selected_category][selected_subcategory] }}{% elif selected_category %} · {{ categories[selected_category] }}{% endif %}</span><span>Được chọn bằng cả sự yêu thương ♡</span></div>
+    <div class="product-grid">{% for product in products %}{% include "store/_product_card.html" %}{% else %}<div class="empty-state">Chưa tìm thấy sản phẩm phù hợp. Thử từ khóa khác nhé.</div>{% endfor %}</div>
+  </div>
+</section>
+{% endblock %}

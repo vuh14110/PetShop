@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720" role="img" aria-labelledby="title">
+  <title id="title">Bộ bát inox đựng thức ăn và nước uống cho thú cưng</title>
+  <rect width="720" height="720" rx="32" fill="#f3ecdf"/>
+  <ellipse cx="360" cy="560" rx="240" ry="36" fill="#ded4c3"/>
+  <path d="M137 354h204l-29 161c-5 29-29 49-58 49h-30c-29 0-53-20-58-49z" fill="#aeb9b4"/>
+  <ellipse cx="239" cy="354" rx="102" ry="32" fill="#dbe2de"/>
+  <ellipse cx="239" cy="355" rx="76" ry="20" fill="#9a8064"/>
+  <path d="M379 354h204l-29 161c-5 29-29 49-58 49h-30c-29 0-53-20-58-49z" fill="#b9c5c0"/>
+  <ellipse cx="481" cy="354" rx="102" ry="32" fill="#e3e9e5"/>
+  <ellipse cx="481" cy="355" rx="76" ry="20" fill="#8eb2b2"/>
+  <path d="M161 540h156m88 0h156" stroke="#77887e" stroke-linecap="round" stroke-width="12"/>
+  <path d="M202 293c24-28 50-28 74 0m164 0c24-28 50-28 74 0" fill="none" stroke="#aab2ae" stroke-linecap="round" stroke-width="8"/>
+  <text x="360" y="661" fill="#71634f" font-family="sans-serif" font-size="25" text-anchor="middle">BÁT ĂN &amp; BÁT NƯỚC</text>
+</svg>

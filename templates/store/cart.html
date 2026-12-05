@@ -1,0 +1,21 @@
+{% extends "store/base.html" %}
+{% block title %}Giỏ hàng — {{ store_brand }}{% endblock %}
+{% block content %}
+<section class="page-hero page-hero-short"><div class="wrap"><span class="eyebrow">GÓI GHÉM YÊU THƯƠNG</span><h1>Giỏ hàng của bạn</h1></div></section>
+<section class="wrap cart-layout">
+  {% if items %}
+  <form class="cart-items panel-card" method="post" action="{{ url_for('update_cart') }}">
+    {% for item in items %}<article class="cart-item">
+      <a class="cart-thumb product-visual-{{ item.product['category'] }}" href="{{ url_for('product_detail', product_id=item.product['id']) }}"><img src="{{ item.product|product_image }}" alt="" loading="lazy" decoding="async" /></a>
+      <div class="cart-item-copy"><span class="eyebrow">{{ pet_types[item.product['pet_type']] if item.product['category'] == 'pet' and item.product['pet_type'] in pet_types else product_subcategories[item.product['category']][item.product['subcategory']] if item.product['subcategory'] in product_subcategories.get(item.product['category'], {}) else categories[item.product['category']] }}</span><a href="{{ url_for('product_detail', product_id=item.product['id']) }}"><strong>{{ item.product['name'] }}</strong></a><small>{{ item.product['price']|vnd }} / món</small></div>
+      <label class="quantity-label">Số lượng<input type="number" min="0" max="{{ item.product['stock'] }}" name="quantity_{{ item.product['id'] }}" value="{{ item.quantity }}" /></label>
+      <strong class="cart-subtotal">{{ item.subtotal|vnd }}</strong>
+      <button class="remove-button" form="remove-{{ item.product['id'] }}" aria-label="Xóa sản phẩm">×</button>
+    </article>{% endfor %}
+    <button class="button button-outline" type="submit">Cập nhật giỏ hàng</button>
+  </form>
+  <aside class="cart-summary panel-card"><h2>Tóm tắt đơn hàng</h2><div class="summary-line"><span>Tạm tính</span><strong>{{ total|vnd }}</strong></div><div class="summary-line"><span>Giao hàng</span><span>Liên hệ xác nhận</span></div><div class="summary-total"><span>Tổng cộng</span><strong>{{ total|vnd }}</strong></div><a class="button button-dark button-full" href="{{ url_for('checkout') }}">Tiến hành đặt hàng <span>→</span></a><a class="continue-shopping" href="{{ url_for('product_catalog') }}">← Tiếp tục chọn món cho bé</a></aside>
+  {% for item in items %}<form id="remove-{{ item.product['id'] }}" method="post" action="{{ url_for('remove_from_cart', product_id=item.product['id']) }}" hidden></form>{% endfor %}
+  {% else %}<div class="empty-cart panel-card"><span>🛒</span><h2>Giỏ hàng đang chờ điều gì đó xinh xắn</h2><p>Khám phá cửa hàng để tìm món bé yêu thích nhé.</p><a class="button button-dark" href="{{ url_for('product_catalog') }}">Đến cửa hàng <span>→</span></a></div>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+<article class="product-card">
+  <a class="product-visual product-visual-{{ product['category'] }}" href="{{ url_for('product_detail', product_id=product['id']) }}">
+    <img src="{{ product|product_image }}" alt="{{ product['name'] }}" loading="lazy" decoding="async" />
+    {% if product['category'] == 'pet' %}<span class="product-tag">Bé đang tìm nhà</span>{% endif %}
+  </a>
+  <div class="product-info">
+    <span class="eyebrow">{% if product['category'] == 'pet' and product['pet_type'] in pet_types %}{{ pet_types[product['pet_type']] }}{% elif product['subcategory'] in product_subcategories.get(product['category'], {}) %}{{ product_subcategories[product['category']][product['subcategory']] }}{% else %}{{ categories[product['category']] }}{% endif %}</span>
+    <a class="product-name" href="{{ url_for('product_detail', product_id=product['id']) }}">{{ product['name'] }}</a>
+    <div class="product-bottom"><strong>{{ product['price']|vnd }}</strong>
+      {% if product['stock'] > 0 %}
+      <form method="post" action="{{ url_for('add_to_cart', product_id=product['id']) }}"><button class="icon-button" type="submit" aria-label="Thêm {{ product['name'] }} vào giỏ">+</button></form>
+      {% else %}<span class="stock-out">Hết hàng</span>{% endif %}
+    </div>
+  </div>
+</article>

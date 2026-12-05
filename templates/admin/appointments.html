@@ -1,0 +1,9 @@
+{% extends "admin/base.html" %}
+{% block title %}Lịch chăm sóc — {{ store_brand }}{% endblock %}
+{% block breadcrumb %}Lịch chăm sóc{% endblock %}
+{% block page_title %}Lịch chăm sóc{% endblock %}
+{% block page_subtitle %}Xem yêu cầu đặt lịch và xác nhận thời gian với khách hàng.{% endblock %}
+{% block content %}
+<div class="admin-toolbar"><label class="admin-search">⌕ <input type="search" placeholder="Tìm tên khách hoặc thú cưng..." data-filter-table="appointments-table" /></label><span>{{ appointments|length }} lịch hẹn</span></div>
+<section class="admin-panel table-panel"><div class="responsive-table"><table id="appointments-table"><thead><tr><th>Khách hàng</th><th>Thú cưng</th><th>Dịch vụ</th><th>Thời gian hẹn</th><th>Ghi chú</th><th>Trạng thái & cập nhật</th></tr></thead><tbody>{% for appointment in appointments %}<tr data-search="{{ appointment['customer_name'] }} {{ appointment['phone'] }} {{ appointment['pet_name'] }} {{ appointment['service_name'] or '' }}"><td><strong>{{ appointment['customer_name'] }}</strong><small class="table-sub">{{ appointment['phone'] }}</small></td><td>{{ appointment['pet_name'] }}</td><td>{{ appointment['service_name'] or 'Dịch vụ đã ngừng' }}{% if appointment['service_price'] %}<small class="table-sub">{{ appointment['service_price']|vnd }}</small>{% endif %}</td><td class="table-strong">{{ appointment['appointment_at'] }}</td><td>{{ appointment['note'] or '—' }}</td><td><form class="status-form" method="post"><input type="hidden" name="appointment_id" value="{{ appointment['id'] }}" /><select name="status">{% for status, label in order_statuses.items() %}<option value="{{ status }}" {% if appointment['status']==status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="button button-outline button-small">Lưu</button></form></td></tr>{% else %}<tr><td colspan="6" class="admin-empty">Chưa có lịch chăm sóc nào.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

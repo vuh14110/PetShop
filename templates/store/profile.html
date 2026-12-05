@@ -1,0 +1,22 @@
+{% extends "store/base.html" %}
+{% block title %}Thông tin tài khoản — {{ store_brand }}{% endblock %}
+{% block content %}
+<section class="page-hero page-hero-short"><div class="wrap"><span class="eyebrow">TÀI KHOẢN CỦA BẠN</span><h1>Thông tin & bảo mật</h1></div></section>
+<section class="wrap profile-layout">
+  <form class="panel-card checkout-form" method="post" action="{{ url_for('customer_profile') }}">
+    <h2>Thông tin liên hệ</h2>
+    <label>Tên đăng nhập<input value="{{ profile['username'] }}" disabled /></label>
+    <label>Họ và tên<input name="name" value="{{ profile['name'] }}" autocomplete="name" required /></label>
+    <label>Số điện thoại<input name="phone" value="{{ profile['phone'] }}" type="tel" autocomplete="tel" required /></label>
+    <label>Địa chỉ<textarea name="address" rows="3" autocomplete="street-address">{{ profile['address'] or '' }}</textarea></label>
+    <hr />
+    <h2>Đổi mật khẩu</h2>
+    <p class="checkout-hint">Chỉ nhập các ô dưới đây khi bạn muốn đổi mật khẩu.</p>
+    <label>Mật khẩu hiện tại<input name="current_password" type="password" autocomplete="current-password" /></label>
+    <label>Mật khẩu mới<input name="new_password" type="password" minlength="8" autocomplete="new-password" /></label>
+    <label>Nhập lại mật khẩu mới<input name="confirm_password" type="password" minlength="8" autocomplete="new-password" /></label>
+    <button class="button button-dark" type="submit">Lưu thay đổi <span>→</span></button>
+  </form>
+  <aside class="panel-card checkout-help"><span class="checkout-heart">♡</span><h2>Tài khoản được bảo vệ</h2><p>Thông tin của bạn chỉ được dùng để xử lý đơn hàng, lịch chăm sóc và hỗ trợ khách hàng.</p><a href="{{ url_for('my_orders') }}">Xem đơn hàng & lịch hẹn →</a></aside>
+</section>
+{% endblock %}
