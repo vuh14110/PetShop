@@ -5,13 +5,36 @@
 <section class="wrap checkout-layout">
   <form class="panel-card checkout-form" method="post" action="{{ url_for('checkout') }}">
     <h2>Người nhận hàng</h2>
-    <label>Họ và tên<input name="name" value="{{ defaults.name }}" autocomplete="name" required /></label>
+    <label>Họ và tên<input name="name" value="{{ defaults.name }}" autocomplete="name" maxlength="255" required /></label>
     <label>Số điện thoại<input name="phone" value="{{ defaults.phone }}" type="tel" autocomplete="tel" required /></label>
     <label>Địa chỉ giao hàng<textarea name="address" rows="3" autocomplete="street-address" required>{{ defaults.address }}</textarea></label>
     <label>Phương thức thanh toán<select name="payment_method" required>{% for method, label in payment_methods.items() %}<option value="{{ method }}">{{ label }}</option>{% endfor %}</select></label>
+    <fieldset class="bank-transfer-options" data-bank-transfer-options hidden>
+      <legend>Cách chuyển khoản</legend>
+      {% if bank_details %}
+      <label class="bank-transfer-choice"><input type="radio" name="bank_transfer_method" value="account" checked /><span><strong>1. Xem thông tin ngân hàng</strong><small>Chuyển khoản thủ công bằng ứng dụng ngân hàng.</small></span></label>
+      <div class="bank-transfer-panel" data-bank-transfer-panel="account">
+        <dl class="bank-details">
+          <div><dt>Ngân hàng</dt><dd>{{ bank_details.bank_name }}</dd></div>
+          <div><dt>Chủ tài khoản</dt><dd>{{ bank_details.account_name }}</dd></div>
+          <div><dt>Số tài khoản</dt><dd><strong>{{ bank_details.account_number }}</strong></dd></div>
+          <div><dt>Nội dung chuyển khoản</dt><dd data-transfer-note>{{ defaults.name or 'Tên khách hàng' }}</dd></div>
+        </dl>
+      </div>
+      <label class="bank-transfer-choice"><input type="radio" name="bank_transfer_method" value="qr" /><span><strong>2. Quét mã QR ngân hàng</strong><small>Mở ứng dụng ngân hàng và quét mã để điền tài khoản nhận.</small></span></label>
+      <div class="bank-transfer-panel bank-transfer-qr-panel" data-bank-transfer-panel="qr" hidden>
+        <img class="bank-transfer-qr" src="{{ bank_details.qr_data_uri }}" alt="Mã QR chuyển khoản tới {{ bank_details.bank_name }}" />
+        <p>Sau khi quét, nhập số tiền đơn hàng và nội dung chuyển khoản là tên khách hàng.</p>
+        <p><strong>{{ bank_details.bank_name }} · {{ bank_details.account_number }} · {{ bank_details.account_name }}</strong></p>
+      </div>
+      {% else %}
+      <p class="checkout-hint">Cửa hàng chưa cấu hình thông tin nhận chuyển khoản. Vui lòng chọn phương thức thanh toán khác.</p>
+      {% endif %}
+    </fieldset>
     <p class="checkout-hint">🔒 Thông tin của bạn chỉ được dùng để xử lý đơn hàng.</p>
     <button class="button button-dark button-full" type="submit">Gửi đơn hàng <span>→</span></button>
   </form>
   <aside class="panel-card checkout-help"><span class="checkout-heart">♡</span><h2>Chúng mình luôn ở đây</h2><p>Cần hỗ trợ chọn thức ăn, phụ kiện hoặc muốn hỏi thêm về bé? {{ store_short_name }} rất vui được tư vấn.</p><a href="tel:{{ store_phone_href }}">{{ store_phone_display }}</a><hr /><a href="{{ url_for('cart') }}">← Quay lại giỏ hàng</a></aside>
 </section>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='checkout.js') }}" defer></script>{% endblock %}

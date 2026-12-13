@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta
 from functools import wraps
 from urllib.parse import urlsplit
 
+from dotenv import load_dotenv
 from flask import (
     Flask,
     abort,
@@ -16,7 +17,16 @@ from flask import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from db import MYSQL_DATABASE, get_connection, initialize_database
+from db import (
+    MYSQL_DATABASE,
+    SQLSERVER_DATABASE,
+    get_connection,
+    initialize_database,
+)
+from payments import make_vietqr_data_uri
+
+
+load_dotenv()
 
 
 app = Flask(__name__)
@@ -30,8 +40,10 @@ elif app.config["DATABASE_TYPE"] == "sqlite":
         "PETSHOP_DATABASE",
         os.path.join(app.instance_path, "petshop.db"),
     )
+elif app.config["DATABASE_TYPE"] == "sqlserver":
+    app.config["DATABASE"] = SQLSERVER_DATABASE
 else:
-    raise ValueError("PETSHOP_DB_TYPE must be either 'sqlite' or 'mysql'")
+    raise ValueError("PETSHOP_DB_TYPE must be 'sqlite', 'mysql', or 'sqlserver'")
 os.makedirs(app.instance_path, exist_ok=True)
 initialize_database(app.config["DATABASE"])
 
@@ -73,6 +85,32 @@ PAYMENT_METHODS = {
     "bank_transfer": "Chuyển khoản ngân hàng",
     "cash_at_store": "Tiền mặt tại cửa hàng",
 }
+BANK_TRANSFER_METHODS = {
+    "account": "Chuyển khoản theo số tài khoản",
+    "qr": "Quét mã QR ngân hàng",
+}
+
+
+def bank_transfer_details(amount=None, note=None):
+    bank_name = os.environ.get("PETSHOP_BANK_NAME", "").strip()
+    bank_bin = os.environ.get("PETSHOP_BANK_BIN", "").strip()
+    account_number = os.environ.get("PETSHOP_BANK_ACCOUNT", "").strip()
+    account_name = os.environ.get("PETSHOP_BANK_ACCOUNT_NAME", "").strip()
+    if not all((bank_name, bank_bin, account_number, account_name)):
+        return None
+    return {
+        "bank_name": bank_name,
+        "bank_bin": bank_bin,
+        "account_number": account_number,
+        "account_name": account_name,
+        "qr_data_uri": make_vietqr_data_uri(
+            bank_bin,
+            account_number,
+            account_name,
+            amount=amount,
+            note=note,
+        ),
+    }
 
 
 def db_connection():
@@ -460,18 +498,29 @@ def checkout():
             "store/checkout.html",
             defaults=defaults,
             payment_methods=PAYMENT_METHODS,
+            bank_transfer_methods=BANK_TRANSFER_METHODS,
+            bank_details=bank_transfer_details(),
         )
 
     name = request.form.get("name", "").strip()
     phone = request.form.get("phone", "").strip()
     address = request.form.get("address", "").strip()
     payment_method = request.form.get("payment_method", "cash_on_delivery")
+    bank_transfer_method = request.form.get("bank_transfer_method", "account")
     if not name or not phone or not address:
         flash("Vui lòng điền đầy đủ họ tên, số điện thoại và địa chỉ.", "error")
         return redirect(url_for("checkout"))
     if payment_method not in PAYMENT_METHODS:
         flash("Phương thức thanh toán không hợp lệ.", "error")
         return redirect(url_for("checkout"))
+    if payment_method == "bank_transfer" and bank_transfer_method not in BANK_TRANSFER_METHODS:
+        flash("Vui lòng chọn cách chuyển khoản hợp lệ.", "error")
+        return redirect(url_for("checkout"))
+    if payment_method == "bank_transfer" and not bank_transfer_details():
+        flash("Cửa hàng chưa cấu hình thông tin nhận chuyển khoản.", "error")
+        return redirect(url_for("checkout"))
+    if payment_method != "bank_transfer":
+        bank_transfer_method = "account"
 
     cart_data = session.get("cart", {})
     if not cart_data:
@@ -517,8 +566,9 @@ def checkout():
         cursor = connection.execute(
             """
             INSERT INTO orders
-                (customer_id, user_id, customer_name, phone, address, payment_method, total)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+                (customer_id, user_id, customer_name, phone, address,
+                 payment_method, bank_transfer_method, total)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 customer_id,
@@ -527,6 +577,7 @@ def checkout():
                 phone,
                 address,
                 payment_method,
+                bank_transfer_method,
                 total,
             ),
         )
@@ -564,7 +615,21 @@ def checkout():
         raise
     connection.close()
     session["cart"] = {}
-    return render_template("store/order_success.html", order_id=order_id, total=total)
+    transfer_note = name.encode("utf-8")[:25].decode("utf-8", errors="ignore")
+    return render_template(
+        "store/order_success.html",
+        order_id=order_id,
+        total=total,
+        payment_method=payment_method,
+        bank_transfer_method=bank_transfer_method,
+        bank_transfer_methods=BANK_TRANSFER_METHODS,
+        bank_details=(
+            bank_transfer_details(amount=total, note=transfer_note)
+            if payment_method == "bank_transfer"
+            else None
+        ),
+        transfer_note=transfer_note,
+    )
 
 
 @app.route("/services")
@@ -831,15 +896,23 @@ def my_orders():
     connection = db_connection()
     orders = connection.execute(
         """
-        SELECT o.*,
-            (SELECT GROUP_CONCAT(oi.product_name || ' × ' || oi.quantity, ', ')
-             FROM order_items oi WHERE oi.order_id = o.id) AS items
-        FROM orders o
-        WHERE o.user_id = ?
-        ORDER BY o.id DESC
+        SELECT * FROM orders
+        WHERE user_id = ?
+        ORDER BY id DESC
         """,
         (session["user_id"],),
     ).fetchall()
+    order_rows = []
+    for order in orders:
+        order_data = dict(order)
+        items = connection.execute(
+            "SELECT product_name, quantity FROM order_items WHERE order_id = ? ORDER BY id",
+            (order["id"],),
+        ).fetchall()
+        order_data["items"] = ", ".join(
+            f"{item['product_name']} × {item['quantity']}" for item in items
+        )
+        order_rows.append(order_data)
     appointments = connection.execute(
         """
         SELECT a.*, s.name AS service_name, s.price AS service_price
@@ -857,7 +930,7 @@ def my_orders():
     connection.close()
     return render_template(
         "store/my_orders.html",
-        orders=orders,
+        orders=order_rows,
         appointments=appointments,
     )
 
@@ -883,6 +956,20 @@ def order_detail(order_id):
         order=order,
         items=items,
         payment_methods=PAYMENT_METHODS,
+        bank_transfer_methods=BANK_TRANSFER_METHODS,
+        bank_details=(
+            bank_transfer_details(
+                amount=order["total"],
+                note=order["customer_name"].encode("utf-8")[:25].decode(
+                    "utf-8", errors="ignore"
+                ),
+            )
+            if order["payment_method"] == "bank_transfer"
+            else None
+        ),
+        transfer_note=order["customer_name"].encode("utf-8")[:25].decode(
+            "utf-8", errors="ignore"
+        ),
     )
 
 
@@ -1058,7 +1145,11 @@ def register():
                 connection.commit()
             except Exception as error:
                 connection.rollback()
-                if "UNIQUE constraint failed: users.username" in str(error):
+                error_message = str(error).lower()
+                if (
+                    "unique constraint failed: users.username" in error_message
+                    or "duplicate key" in error_message
+                ):
                     flash("Tên đăng nhập này đã được sử dụng.", "error")
                     connection.close()
                     return render_template("auth/register.html")
@@ -1080,8 +1171,9 @@ def logout():
 @staff_required
 def admin_dashboard():
     connection = db_connection()
-    today = date.today().isoformat()
-    month_start = date.today().replace(day=1)
+    today = date.today()
+    tomorrow = today + timedelta(days=1)
+    month_start = today.replace(day=1)
     if month_start.month == 12:
         next_month = month_start.replace(year=month_start.year + 1, month=1)
     else:
@@ -1092,7 +1184,8 @@ def admin_dashboard():
         ).fetchone()[0],
         "customers": connection.execute("SELECT COUNT(*) FROM customers").fetchone()[0],
         "orders_today": connection.execute(
-            "SELECT COUNT(*) FROM orders WHERE date(created_at) = ?", (today,)
+            "SELECT COUNT(*) FROM orders WHERE created_at >= ? AND created_at < ?",
+            (today.isoformat(), tomorrow.isoformat()),
         ).fetchone()[0],
         "revenue_month": connection.execute(
             """
@@ -1109,7 +1202,8 @@ def admin_dashboard():
             "SELECT COUNT(*) FROM orders WHERE status = 'pending'"
         ).fetchone()[0],
         "appointments_today": connection.execute(
-            "SELECT COUNT(*) FROM appointments WHERE date(appointment_at) = ?", (today,)
+            "SELECT COUNT(*) FROM appointments WHERE appointment_at >= ? AND appointment_at < ?",
+            (today.isoformat(), tomorrow.isoformat()),
         ).fetchone()[0],
     }
     recent_orders = connection.execute(
@@ -1337,7 +1431,7 @@ def adjust_stock(product_id):
         return redirect(url_for("admin_products"))
 
     connection = db_connection()
-    if app.config["DATABASE_TYPE"] == "sqlite":
+    if app.config["DATABASE_TYPE"] in ("sqlite", "sqlserver"):
         connection.execute("BEGIN IMMEDIATE")
     product = connection.execute(
         "SELECT id, stock FROM products WHERE id = ?"
@@ -1486,6 +1580,7 @@ def admin_orders():
         order_items=order_items,
         status_filter=status_filter,
         payment_methods=PAYMENT_METHODS,
+        bank_transfer_methods=BANK_TRANSFER_METHODS,
     )
 
 
@@ -1515,7 +1610,10 @@ def admin_messages():
         return redirect(url_for("admin_messages"))
 
     messages = connection.execute(
-        "SELECT * FROM customer_messages ORDER BY (status = 'new') DESC, id DESC"
+        """
+        SELECT * FROM customer_messages
+        ORDER BY CASE WHEN status = 'new' THEN 1 ELSE 0 END DESC, id DESC
+        """
     ).fetchall()
     connection.close()
     return render_template("admin/messages.html", messages=messages)
@@ -1670,7 +1768,11 @@ def admin_employees():
                 return redirect(url_for("admin_employees"))
             except Exception as error:
                 connection.rollback()
-                if "UNIQUE constraint failed: users.username" in str(error):
+                error_message = str(error).lower()
+                if (
+                    "unique constraint failed: users.username" in error_message
+                    or "duplicate key" in error_message
+                ):
                     flash("Tên đăng nhập đã tồn tại.", "error")
                 else:
                     connection.close()
@@ -1825,49 +1927,53 @@ def admin_reports():
     connection = db_connection()
     today = date.today()
     start_day = today - timedelta(days=int(period) - 1)
-    date_modifier = f"-{int(period) - 1} days"
+    end_day = today + timedelta(days=1)
+    date_range = (start_day.isoformat(), end_day.isoformat())
     revenue = connection.execute(
         """
         SELECT COALESCE(SUM(total), 0)
         FROM orders
         WHERE status IN ('confirmed', 'completed')
-          AND date(created_at) BETWEEN date('now', 'localtime', ?)
-                                   AND date('now', 'localtime')
+          AND created_at >= ? AND created_at < ?
         """,
-        (date_modifier,),
+        date_range,
     ).fetchone()[0]
     order_count = connection.execute(
         """
         SELECT COUNT(*) FROM orders
         WHERE status IN ('confirmed', 'completed')
-          AND date(created_at) BETWEEN date('now', 'localtime', ?)
-                                   AND date('now', 'localtime')
+          AND created_at >= ? AND created_at < ?
         """,
-        (date_modifier,),
+        date_range,
     ).fetchone()[0]
-    daily_revenue = connection.execute(
+    daily_orders = connection.execute(
         """
-        SELECT date(created_at) AS day, SUM(total) AS total
-        FROM orders
+        SELECT created_at, total FROM orders
         WHERE status IN ('confirmed', 'completed')
-          AND date(created_at) BETWEEN date('now', 'localtime', ?)
-                                   AND date('now', 'localtime')
-        GROUP BY date(created_at) ORDER BY day
+          AND created_at >= ? AND created_at < ?
         """,
-        (date_modifier,),
+        date_range,
     ).fetchall()
+    daily_totals = {}
+    for order in daily_orders:
+        created_at = order["created_at"]
+        day = (
+            created_at.date().isoformat()
+            if isinstance(created_at, datetime)
+            else str(created_at)[:10]
+        )
+        daily_totals[day] = daily_totals.get(day, 0) + order["total"]
     top_products = connection.execute(
         """
         SELECT oi.product_name, SUM(oi.quantity) AS sold,
                SUM(oi.quantity * oi.unit_price) AS revenue
         FROM order_items oi JOIN orders o ON o.id = oi.order_id
         WHERE o.status IN ('confirmed', 'completed')
-          AND date(o.created_at) BETWEEN date('now', 'localtime', ?)
-                                     AND date('now', 'localtime')
+          AND o.created_at >= ? AND o.created_at < ?
         GROUP BY oi.product_id, oi.product_name
         ORDER BY sold DESC LIMIT 5
         """,
-        (date_modifier,),
+        date_range,
     ).fetchall()
     category_summary = connection.execute(
         """
@@ -1877,11 +1983,10 @@ def admin_reports():
         JOIN products p ON p.id = oi.product_id
         JOIN orders o ON o.id = oi.order_id
         WHERE o.status IN ('confirmed', 'completed')
-          AND date(o.created_at) BETWEEN date('now', 'localtime', ?)
-                                     AND date('now', 'localtime')
+          AND o.created_at >= ? AND o.created_at < ?
         GROUP BY p.category ORDER BY revenue DESC
         """,
-        (date_modifier,),
+        date_range,
     ).fetchall()
     inventory_by_category = connection.execute(
         """
@@ -1902,7 +2007,6 @@ def admin_reports():
         """
     ).fetchone()
     connection.close()
-    daily_totals = {row["day"]: row["total"] for row in daily_revenue}
     daily_chart = [
         {
             "day": (start_day + timedelta(days=offset)).isoformat(),

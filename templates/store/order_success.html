@@ -1,5 +1,20 @@
 {% extends "store/base.html" %}
 {% block title %}Đặt hàng thành công — {{ store_brand }}{% endblock %}
 {% block content %}
-<section class="wrap success-page"><div class="success-mark">✓</div><span class="eyebrow">CẢM ƠN BẠN ĐÃ CHỌN MÂY</span><h1>Đơn hàng đã được gửi.</h1><p>Mã đơn hàng <strong>#{{ order_id }}</strong> · Tổng tiền hàng <strong>{{ total|vnd }}</strong></p><p>Nhân viên sẽ sớm liên hệ để xác nhận và trao đổi phí giao hàng.</p><div class="hero-actions"><a class="button button-dark" href="{{ url_for('product_catalog') }}">Tiếp tục mua sắm <span>→</span></a><a class="button button-outline" href="{{ url_for('my_orders') if current_role == 'customer' else url_for('home') }}">Quay về trang chủ</a></div></section>
+<section class="wrap success-page"><div class="success-mark">✓</div><span class="eyebrow">CẢM ƠN BẠN ĐÃ CHỌN MÂY</span><h1>Đơn hàng đã được gửi.</h1><p>Mã đơn hàng <strong>#{{ order_id }}</strong> · Tổng tiền hàng <strong>{{ total|vnd }}</strong></p>
+{% if payment_method == 'bank_transfer' and bank_details %}
+<section class="bank-transfer-confirmation panel-card">
+  <h2>{{ bank_transfer_methods[bank_transfer_method] }}</h2>
+  {% if bank_transfer_method == 'qr' %}<img class="bank-transfer-qr" src="{{ bank_details.qr_data_uri }}" alt="Mã QR chuyển khoản đơn hàng {{ order_id }}" />{% endif %}
+  <dl class="bank-details">
+    <div><dt>Ngân hàng</dt><dd>{{ bank_details.bank_name }}</dd></div>
+    <div><dt>Chủ tài khoản</dt><dd>{{ bank_details.account_name }}</dd></div>
+    <div><dt>Số tài khoản</dt><dd><strong>{{ bank_details.account_number }}</strong></dd></div>
+    <div><dt>Số tiền</dt><dd><strong>{{ total|vnd }}</strong></dd></div>
+    <div><dt>Nội dung chuyển khoản</dt><dd><strong>{{ transfer_note }}</strong></dd></div>
+  </dl>
+  {% if bank_transfer_method == 'qr' %}<p>Quét mã bằng ứng dụng ngân hàng. Mã QR đã điền sẵn số tiền và nội dung chuyển khoản.</p>{% endif %}
+</section>
+{% else %}<p>Nhân viên sẽ sớm liên hệ để xác nhận và trao đổi phí giao hàng.</p>{% endif %}
+<div class="hero-actions"><a class="button button-dark" href="{{ url_for('product_catalog') }}">Tiếp tục mua sắm <span>→</span></a><a class="button button-outline" href="{{ url_for('my_orders') if current_role == 'customer' else url_for('home') }}">Quay về trang chủ</a></div></section>
 {% endblock %}

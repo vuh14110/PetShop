@@ -11,7 +11,19 @@
       {% endfor %}
     </div>
     <div class="summary-total"><span>Tổng tiền hàng</span><strong>{{ order['total']|vnd }}</strong></div>
-    <p>Phương thức thanh toán: <strong>{{ payment_methods.get(order['payment_method'], 'Thanh toán khi nhận hàng') }}</strong></p>
+    <p>Phương thức thanh toán: <strong>{{ payment_methods.get(order['payment_method'], 'Thanh toán khi nhận hàng') }}{% if order['payment_method'] == 'bank_transfer' %} — {{ bank_transfer_methods.get(order['bank_transfer_method'], 'Chuyển khoản theo số tài khoản') }}{% endif %}</strong></p>
+    {% if order['payment_method'] == 'bank_transfer' and bank_details %}
+    <section class="bank-transfer-confirmation">
+      <h2>Thông tin chuyển khoản</h2>
+      {% if order['bank_transfer_method'] == 'qr' %}<img class="bank-transfer-qr" src="{{ bank_details.qr_data_uri }}" alt="Mã QR chuyển khoản đơn hàng {{ order['id'] }}" />{% endif %}
+      <dl class="bank-details">
+        <div><dt>Ngân hàng</dt><dd>{{ bank_details.bank_name }}</dd></div>
+        <div><dt>Chủ tài khoản</dt><dd>{{ bank_details.account_name }}</dd></div>
+        <div><dt>Số tài khoản</dt><dd><strong>{{ bank_details.account_number }}</strong></dd></div>
+        <div><dt>Nội dung chuyển khoản</dt><dd><strong>{{ transfer_note }}</strong></dd></div>
+      </dl>
+    </section>
+    {% endif %}
     {% if order['status'] == 'pending' %}
     <form method="post" action="{{ url_for('cancel_my_order', order_id=order['id']) }}" onsubmit="return confirm('Bạn có chắc muốn hủy đơn hàng này?');"><button class="button button-outline" type="submit">Hủy đơn hàng</button></form>
     {% endif %}

@@ -1,3 +1,4 @@
+import binascii
 import os
 import tempfile
 import unittest
@@ -5,7 +6,8 @@ from datetime import datetime, timedelta
 from html import escape
 
 from app import app
-from db import get_connection, initialize_database
+from db import _SQLServerConnection, get_connection, initialize_database
+from payments import build_vietqr_payload, make_vietqr_data_uri
 
 
 class PetShopWebTests(unittest.TestCase):
@@ -41,6 +43,18 @@ class PetShopWebTests(unittest.TestCase):
             "/login",
             data={"username": username, "password": password},
             follow_redirects=True,
+        )
+
+    def test_sqlserver_query_compatibility(self):
+        self.assertEqual(
+            _SQLServerConnection._query(
+                "SELECT * FROM products ORDER BY id DESC LIMIT 6"
+            ),
+            "SELECT * FROM products ORDER BY id DESC OFFSET 0 ROWS FETCH NEXT 6 ROWS ONLY",
+        )
+        self.assertIn(
+            "SERIALIZABLE",
+            _SQLServerConnection._query("BEGIN IMMEDIATE"),
         )
 
     def test_store_pages_render(self):
@@ -810,6 +824,63 @@ class PetShopWebTests(unittest.TestCase):
         connection.close()
         self.assertEqual(order_count, 0)
 
+    def test_bank_transfer_checkout_offers_account_and_qr(self):
+        checkout_page = self.client.get("/checkout")
+        self.assertEqual(checkout_page.status_code, 302)
+        self.client.post("/cart/add/1")
+        checkout_page = self.client.get("/checkout")
+        self.assertEqual(checkout_page.status_code, 200)
+        self.assertIn("VietinBank".encode(), checkout_page.data)
+        self.assertIn("102877211569".encode(), checkout_page.data)
+        self.assertIn(b'value="account"', checkout_page.data)
+        self.assertIn(b'value="qr"', checkout_page.data)
+        self.assertIn(b"data:image/png;base64,", checkout_page.data)
+
+        response = self.client.post(
+            "/checkout",
+            data={
+                "name": "Khách chuyển khoản",
+                "phone": "0901000098",
+                "address": "TP HCM",
+                "payment_method": "bank_transfer",
+                "bank_transfer_method": "qr",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Mã QR đã điền sẵn số tiền".encode(), response.data)
+        connection = get_connection(app.config["DATABASE"])
+        order = connection.execute(
+            "SELECT payment_method, bank_transfer_method FROM orders"
+        ).fetchone()
+        connection.close()
+        self.assertEqual(order["payment_method"], "bank_transfer")
+        self.assertEqual(order["bank_transfer_method"], "qr")
+
+    def test_vietqr_payload_encodes_transfer_details_and_crc(self):
+        payload = build_vietqr_payload(
+            "970415",
+            "102877211569",
+            "HanaChu",
+            amount=125000,
+            note="Khách chuyển khoản",
+        )
+        self.assertIn("A000000727", payload)
+        self.assertIn("970415", payload)
+        self.assertIn("102877211569", payload)
+        self.assertIn("QRIBFTTA", payload)
+        self.assertIn("125000", payload)
+        self.assertIn("Khách chuyển khoản".encode("utf-8")[:25].decode("utf-8", "ignore"), payload)
+        self.assertTrue(
+            payload.endswith(
+                f"{binascii.crc_hqx(payload[:-4].encode('utf-8'), 0xFFFF):04X}"
+            )
+        )
+        self.assertTrue(
+            make_vietqr_data_uri("970415", "102877211569", "HanaChu").startswith(
+                "data:image/png;base64,"
+            )
+        )
+
     def test_existing_database_gets_default_payment_method(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             database_path = os.path.join(temp_dir, "legacy.db")
@@ -839,10 +910,11 @@ class PetShopWebTests(unittest.TestCase):
             initialize_database(database_path, seed=False)
             connection = get_connection(database_path)
             order = connection.execute(
-                "SELECT payment_method FROM orders WHERE id = 1"
+                "SELECT payment_method, bank_transfer_method FROM orders WHERE id = 1"
             ).fetchone()
             connection.close()
             self.assertEqual(order["payment_method"], "cash_on_delivery")
+            self.assertEqual(order["bank_transfer_method"], "account")
 
     def test_stock_intake_and_order_cancellation_restore_inventory(self):
         self.login()

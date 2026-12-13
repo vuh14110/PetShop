@@ -8,6 +8,7 @@ from werkzeug.security import generate_password_hash
 
 DEFAULT_DATABASE_PATH = str(Path(__file__).resolve().parent / "instance" / "petshop.db")
 MYSQL_DATABASE = "mysql"
+SQLSERVER_DATABASE = "sqlserver"
 
 
 class _MySQLRow(dict):
@@ -81,6 +82,90 @@ class _MySQLConnection:
         self._connection.close()
 
 
+class _SQLServerRow(dict):
+    def __init__(self, row, columns):
+        super().__init__(zip(columns, row))
+        self._values = tuple(row)
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return self._values[key]
+        return super().__getitem__(key)
+
+
+class _SQLServerCursor:
+    def __init__(self, cursor, lastrowid=None, rowcount=None):
+        self._cursor = cursor
+        self._columns = tuple(column[0] for column in cursor.description or ())
+        self.lastrowid = lastrowid
+        self.rowcount = cursor.rowcount if rowcount is None else rowcount
+
+    def _row(self, row):
+        return _SQLServerRow(row, self._columns) if row is not None else None
+
+    def fetchone(self):
+        return self._row(self._cursor.fetchone())
+
+    def fetchall(self):
+        return [self._row(row) for row in self._cursor.fetchall()]
+
+
+class _SQLServerConnection:
+    _limit_pattern = re.compile(r"\s+LIMIT\s+(\d+)\s*;?\s*$", re.IGNORECASE)
+
+    def __init__(self, connection):
+        self._connection = connection
+
+    @classmethod
+    def _query(cls, sql):
+        if sql.strip().upper() == "BEGIN IMMEDIATE":
+            return "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE"
+        match = cls._limit_pattern.search(sql)
+        if not match:
+            return sql
+        query = sql[: match.start()]
+        if not re.search(r"\bORDER\s+BY\b", query, re.IGNORECASE):
+            query += " ORDER BY (SELECT NULL)"
+        return f"{query} OFFSET 0 ROWS FETCH NEXT {match.group(1)} ROWS ONLY"
+
+    def execute(self, sql, parameters=()):
+        query = self._query(sql)
+        cursor = self._connection.cursor()
+        if re.match(r"^\s*INSERT\b", query, re.IGNORECASE):
+            rowcount = None
+            statement = query.rstrip().rstrip(";")
+            cursor.execute(
+                statement + "; SELECT CONVERT(BIGINT, SCOPE_IDENTITY()) AS lastrowid",
+                tuple(parameters),
+            )
+            rowcount = cursor.rowcount
+            while cursor.description is None:
+                if not cursor.nextset():
+                    break
+            identity = cursor.fetchone() if cursor.description else None
+            lastrowid = identity[0] if identity else None
+            return _SQLServerCursor(cursor, lastrowid, rowcount)
+        if parameters:
+            cursor.execute(query, tuple(parameters))
+        else:
+            cursor.execute(query)
+        return _SQLServerCursor(cursor)
+
+    def executemany(self, sql, parameters):
+        cursor = self._connection.cursor()
+        cursor.executemany(self._query(sql), list(parameters))
+        return _SQLServerCursor(cursor)
+
+    def commit(self):
+        self._connection.commit()
+
+    def rollback(self):
+        self._connection.rollback()
+
+    def close(self):
+        self._connection.close()
+
+
 def _mysql_connection():
     import pymysql
     from pymysql.cursors import DictCursor
@@ -99,9 +184,29 @@ def _mysql_connection():
     )
 
 
+def _sqlserver_connection(database):
+    import pyodbc
+
+    driver = os.environ.get("PETSHOP_SQL_DRIVER", "SQL Server")
+    server = os.environ.get("PETSHOP_SQLSERVER", r"VUHOANG\MSSQLSERVER01")
+    connection = pyodbc.connect(
+        f"DRIVER={{{driver}}};"
+        f"SERVER={server};"
+        f"DATABASE={database};"
+        "Trusted_Connection=yes;"
+        "Connection Timeout=10;",
+        autocommit=False,
+    )
+    return _SQLServerConnection(connection)
+
+
 def get_connection(database_path=None):
     if database_path == MYSQL_DATABASE:
         return _mysql_connection()
+    if database_path == SQLSERVER_DATABASE:
+        return _sqlserver_connection(
+            os.environ.get("PETSHOP_SQL_DATABASE", "PetShopWeb")
+        )
     if database_path is None:
         import pyodbc
 
@@ -189,6 +294,7 @@ def _initialize_mysql_schema(connection):
             phone VARCHAR(50) NOT NULL,
             address VARCHAR(1000) NOT NULL DEFAULT '',
             payment_method VARCHAR(32) NOT NULL DEFAULT 'cash_on_delivery',
+            bank_transfer_method VARCHAR(16) NOT NULL DEFAULT 'account',
             status VARCHAR(20) NOT NULL DEFAULT 'pending',
             total DOUBLE NOT NULL,
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -254,6 +360,191 @@ def _initialize_mysql_schema(connection):
         connection.execute(statement)
 
 
+def _initialize_sqlserver_schema(connection):
+    statements = (
+        """
+        IF OBJECT_ID(N'dbo.users', N'U') IS NULL
+        CREATE TABLE dbo.users (
+            id INT IDENTITY(1,1) PRIMARY KEY,
+            username NVARCHAR(191) NOT NULL UNIQUE,
+            password_hash NVARCHAR(255) NOT NULL,
+            role NVARCHAR(20) NOT NULL,
+            name NVARCHAR(255) NOT NULL,
+            email NVARCHAR(255) NOT NULL DEFAULT N'',
+            phone NVARCHAR(50) NOT NULL DEFAULT N'',
+            address NVARCHAR(1000) NOT NULL DEFAULT N'',
+            active BIT NOT NULL DEFAULT 1,
+            created_at DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+        )
+        """,
+        """
+        IF OBJECT_ID(N'dbo.customers', N'U') IS NULL
+        CREATE TABLE dbo.customers (
+            id INT IDENTITY(1,1) PRIMARY KEY,
+            user_id INT NULL,
+            name NVARCHAR(255) NOT NULL,
+            phone NVARCHAR(50) NOT NULL DEFAULT N'',
+            address NVARCHAR(1000) NOT NULL DEFAULT N'',
+            created_at DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+            FOREIGN KEY (user_id) REFERENCES dbo.users(id) ON DELETE SET NULL
+        )
+        """,
+        """
+        DECLARE @constraint_name sysname;
+        DECLARE @drop_constraint_sql nvarchar(300);
+        SELECT TOP (1) @constraint_name = kc.name
+        FROM sys.key_constraints kc
+        INNER JOIN sys.index_columns ic
+            ON ic.object_id = kc.parent_object_id
+           AND ic.index_id = kc.unique_index_id
+        INNER JOIN sys.columns c
+            ON c.object_id = ic.object_id
+           AND c.column_id = ic.column_id
+        WHERE kc.parent_object_id = OBJECT_ID(N'dbo.customers')
+          AND kc.type = N'UQ'
+          AND c.name = N'user_id';
+        IF @constraint_name IS NOT NULL
+        BEGIN
+            SET @drop_constraint_sql = N'ALTER TABLE dbo.customers DROP CONSTRAINT '
+                + QUOTENAME(@constraint_name);
+            EXEC(@drop_constraint_sql);
+        END;
+        IF NOT EXISTS (
+            SELECT 1 FROM sys.indexes
+            WHERE name = N'UX_customers_user_id_not_null'
+              AND object_id = OBJECT_ID(N'dbo.customers')
+        )
+        CREATE UNIQUE INDEX UX_customers_user_id_not_null
+            ON dbo.customers(user_id) WHERE user_id IS NOT NULL
+        """,
+        """
+        IF OBJECT_ID(N'dbo.products', N'U') IS NULL
+        CREATE TABLE dbo.products (
+            id INT IDENTITY(1,1) PRIMARY KEY,
+            name NVARCHAR(255) NOT NULL,
+            category NVARCHAR(32) NOT NULL,
+            description NVARCHAR(MAX) NOT NULL DEFAULT N'',
+            price FLOAT NOT NULL CHECK (price >= 0),
+            stock INT NOT NULL DEFAULT 0 CHECK (stock >= 0),
+            image_url NVARCHAR(1000) NOT NULL DEFAULT N'',
+            icon NVARCHAR(64) NOT NULL DEFAULT N'🐾',
+            active BIT NOT NULL DEFAULT 1,
+            created_at DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+            pet_type NVARCHAR(32) NOT NULL DEFAULT N'',
+            subcategory NVARCHAR(64) NOT NULL DEFAULT N''
+        )
+        """,
+        """
+        IF OBJECT_ID(N'dbo.stock_movements', N'U') IS NULL
+        CREATE TABLE dbo.stock_movements (
+            id INT IDENTITY(1,1) PRIMARY KEY,
+            product_id INT NOT NULL,
+            user_id INT NULL,
+            movement_type NVARCHAR(20) NOT NULL,
+            quantity INT NOT NULL CHECK (quantity > 0),
+            unit_cost FLOAT NOT NULL DEFAULT 0 CHECK (unit_cost >= 0),
+            note NVARCHAR(1000) NOT NULL DEFAULT N'',
+            created_at DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+            FOREIGN KEY (product_id) REFERENCES dbo.products(id),
+            FOREIGN KEY (user_id) REFERENCES dbo.users(id) ON DELETE SET NULL
+        )
+        """,
+        """
+        IF OBJECT_ID(N'dbo.orders', N'U') IS NULL
+        CREATE TABLE dbo.orders (
+            id INT IDENTITY(1,1) PRIMARY KEY,
+            customer_id INT NULL,
+            user_id INT NULL,
+            customer_name NVARCHAR(255) NOT NULL,
+            phone NVARCHAR(50) NOT NULL,
+            address NVARCHAR(1000) NOT NULL DEFAULT N'',
+            payment_method NVARCHAR(32) NOT NULL DEFAULT N'cash_on_delivery',
+            bank_transfer_method NVARCHAR(16) NOT NULL DEFAULT N'account',
+            status NVARCHAR(20) NOT NULL DEFAULT N'pending',
+            total FLOAT NOT NULL CHECK (total >= 0),
+            created_at DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+            FOREIGN KEY (customer_id) REFERENCES dbo.customers(id) ON DELETE SET NULL,
+            FOREIGN KEY (user_id) REFERENCES dbo.users(id) ON DELETE SET NULL
+        )
+        """,
+        """
+        IF OBJECT_ID(N'dbo.order_items', N'U') IS NULL
+        CREATE TABLE dbo.order_items (
+            id INT IDENTITY(1,1) PRIMARY KEY,
+            order_id INT NOT NULL,
+            product_id INT NULL,
+            product_name NVARCHAR(255) NOT NULL,
+            quantity INT NOT NULL CHECK (quantity > 0),
+            unit_price FLOAT NOT NULL CHECK (unit_price >= 0),
+            FOREIGN KEY (order_id) REFERENCES dbo.orders(id) ON DELETE CASCADE,
+            FOREIGN KEY (product_id) REFERENCES dbo.products(id) ON DELETE SET NULL
+        )
+        """,
+        """
+        IF OBJECT_ID(N'dbo.services', N'U') IS NULL
+        CREATE TABLE dbo.services (
+            id INT IDENTITY(1,1) PRIMARY KEY,
+            name NVARCHAR(255) NOT NULL,
+            description NVARCHAR(MAX) NOT NULL DEFAULT N'',
+            price FLOAT NOT NULL CHECK (price >= 0),
+            active BIT NOT NULL DEFAULT 1
+        )
+        """,
+        """
+        IF OBJECT_ID(N'dbo.appointments', N'U') IS NULL
+        CREATE TABLE dbo.appointments (
+            id INT IDENTITY(1,1) PRIMARY KEY,
+            customer_id INT NULL,
+            service_id INT NULL,
+            customer_name NVARCHAR(255) NOT NULL,
+            phone NVARCHAR(50) NOT NULL,
+            pet_name NVARCHAR(255) NOT NULL DEFAULT N'',
+            appointment_at DATETIME2 NOT NULL,
+            status NVARCHAR(20) NOT NULL DEFAULT N'pending',
+            note NVARCHAR(2000) NOT NULL DEFAULT N'',
+            created_at DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+            FOREIGN KEY (customer_id) REFERENCES dbo.customers(id) ON DELETE SET NULL,
+            FOREIGN KEY (service_id) REFERENCES dbo.services(id) ON DELETE SET NULL
+        )
+        """,
+        """
+        IF OBJECT_ID(N'dbo.customer_messages', N'U') IS NULL
+        CREATE TABLE dbo.customer_messages (
+            id INT IDENTITY(1,1) PRIMARY KEY,
+            user_id INT NULL,
+            sender_name NVARCHAR(255) NOT NULL,
+            phone NVARCHAR(50) NOT NULL,
+            message NVARCHAR(MAX) NOT NULL,
+            staff_reply NVARCHAR(2000) NOT NULL DEFAULT N'',
+            conversation_token NVARCHAR(128) NULL,
+            status NVARCHAR(20) NOT NULL DEFAULT N'new',
+            created_at DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+            FOREIGN KEY (user_id) REFERENCES dbo.users(id) ON DELETE SET NULL
+        )
+        """,
+        """
+        IF NOT EXISTS (
+            SELECT 1 FROM sys.indexes
+            WHERE name = N'idx_customer_messages_created'
+              AND object_id = OBJECT_ID(N'dbo.customer_messages')
+        )
+        CREATE INDEX idx_customer_messages_created
+            ON dbo.customer_messages(created_at DESC)
+        """,
+        """
+        IF NOT EXISTS (
+            SELECT 1 FROM sys.indexes
+            WHERE name = N'idx_customer_messages_conversation'
+              AND object_id = OBJECT_ID(N'dbo.customer_messages')
+        )
+        CREATE INDEX idx_customer_messages_conversation
+            ON dbo.customer_messages(conversation_token, id)
+        """,
+    )
+    for statement in statements:
+        connection.execute(statement)
+
+
 def initialize_database(database_path=None, seed=True):
     database_path = database_path or os.environ.get(
         "PETSHOP_DATABASE", DEFAULT_DATABASE_PATH
@@ -269,6 +560,38 @@ def initialize_database(database_path=None, seed=True):
         }
         order_columns = {
             row["Field"] for row in connection.execute("SHOW COLUMNS FROM orders").fetchall()
+        }
+    elif database_path == SQLSERVER_DATABASE:
+        _initialize_sqlserver_schema(connection)
+        message_columns = {
+            row["COLUMN_NAME"]
+            for row in connection.execute(
+                """
+                SELECT COLUMN_NAME
+                FROM INFORMATION_SCHEMA.COLUMNS
+                WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'customer_messages'
+                """
+            ).fetchall()
+        }
+        product_columns = {
+            row["COLUMN_NAME"]
+            for row in connection.execute(
+                """
+                SELECT COLUMN_NAME
+                FROM INFORMATION_SCHEMA.COLUMNS
+                WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'products'
+                """
+            ).fetchall()
+        }
+        order_columns = {
+            row["COLUMN_NAME"]
+            for row in connection.execute(
+                """
+                SELECT COLUMN_NAME
+                FROM INFORMATION_SCHEMA.COLUMNS
+                WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'orders'
+                """
+            ).fetchall()
         }
     else:
         connection.executescript(
@@ -327,6 +650,7 @@ def initialize_database(database_path=None, seed=True):
             phone TEXT NOT NULL,
             address TEXT NOT NULL DEFAULT '',
             payment_method TEXT NOT NULL DEFAULT 'cash_on_delivery',
+            bank_transfer_method TEXT NOT NULL DEFAULT 'account',
             status TEXT NOT NULL DEFAULT 'pending'
                 CHECK (status IN ('pending', 'confirmed', 'completed', 'cancelled')),
             total REAL NOT NULL CHECK (total >= 0),
@@ -390,15 +714,28 @@ def initialize_database(database_path=None, seed=True):
         order_columns = {
             row["name"] for row in connection.execute("PRAGMA table_info(orders)")
         }
+    add_column = (
+        "ADD"
+        if database_path == SQLSERVER_DATABASE
+        else "ADD COLUMN"
+    )
     if "staff_reply" not in message_columns:
+        staff_reply_type = (
+            "NVARCHAR(2000)" if database_path == SQLSERVER_DATABASE else "VARCHAR(2000)"
+        )
         connection.execute(
-            "ALTER TABLE customer_messages ADD COLUMN staff_reply VARCHAR(2000) NOT NULL DEFAULT ''"
+            f"ALTER TABLE customer_messages {add_column} staff_reply "
+            f"{staff_reply_type} NOT NULL DEFAULT ''"
         )
     if "conversation_token" not in message_columns:
-        connection.execute(
-            "ALTER TABLE customer_messages ADD COLUMN conversation_token TEXT"
+        conversation_type = (
+            "NVARCHAR(128)" if database_path == SQLSERVER_DATABASE else "TEXT"
         )
-    if database_path != MYSQL_DATABASE:
+        connection.execute(
+            f"ALTER TABLE customer_messages {add_column} conversation_token "
+            f"{conversation_type}"
+        )
+    if database_path not in (MYSQL_DATABASE, SQLSERVER_DATABASE):
         connection.execute(
             """
             CREATE INDEX IF NOT EXISTS idx_customer_messages_conversation
@@ -407,16 +744,33 @@ def initialize_database(database_path=None, seed=True):
         )
 
     if "pet_type" not in product_columns:
+        pet_type = "NVARCHAR(32)" if database_path == SQLSERVER_DATABASE else "VARCHAR(32)"
         connection.execute(
-            "ALTER TABLE products ADD COLUMN pet_type VARCHAR(32) NOT NULL DEFAULT ''"
+            f"ALTER TABLE products {add_column} pet_type {pet_type} NOT NULL DEFAULT ''"
         )
     if "subcategory" not in product_columns:
+        subcategory_type = (
+            "NVARCHAR(64)" if database_path == SQLSERVER_DATABASE else "VARCHAR(64)"
+        )
         connection.execute(
-            "ALTER TABLE products ADD COLUMN subcategory VARCHAR(64) NOT NULL DEFAULT ''"
+            f"ALTER TABLE products {add_column} subcategory "
+            f"{subcategory_type} NOT NULL DEFAULT ''"
         )
     if "payment_method" not in order_columns:
+        payment_method_type = (
+            "NVARCHAR(32)" if database_path == SQLSERVER_DATABASE else "VARCHAR(32)"
+        )
         connection.execute(
-            "ALTER TABLE orders ADD COLUMN payment_method VARCHAR(32) NOT NULL DEFAULT 'cash_on_delivery'"
+            f"ALTER TABLE orders {add_column} payment_method {payment_method_type} "
+            "NOT NULL DEFAULT 'cash_on_delivery'"
+        )
+    if "bank_transfer_method" not in order_columns:
+        bank_method_type = (
+            "NVARCHAR(16)" if database_path == SQLSERVER_DATABASE else "VARCHAR(16)"
+        )
+        connection.execute(
+            f"ALTER TABLE orders {add_column} bank_transfer_method "
+            f"{bank_method_type} NOT NULL DEFAULT 'account'"
         )
 
     if not seed:

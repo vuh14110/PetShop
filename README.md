@@ -1,6 +1,6 @@
 # Hana Pet House
 
-Ứng dụng web Flask cho cửa hàng thú cưng, gồm cửa hàng trực tuyến và khu vực quản trị. SQLite tại `instance/petshop.db` vẫn là cấu hình mặc định cho phát triển và kiểm thử; có thể chuyển ứng dụng sang MySQL bằng các biến môi trường bên dưới.
+Ứng dụng web Flask cho cửa hàng thú cưng, gồm cửa hàng trực tuyến và khu vực quản trị. SQLite tại `instance/petshop.db` vẫn là cấu hình mặc định cho phát triển và kiểm thử; có thể dùng MySQL hoặc Microsoft SQL Server.
 
 ## Chạy trên Windows
 
@@ -36,6 +36,30 @@ $env:PETSHOP_MYSQL_DATABASE = "petshop"
 ```
 
 Khởi động ứng dụng bằng lệnh `.\.venv\Scripts\python.exe app.py`.
+
+## Dùng Microsoft SQL Server
+
+Ứng dụng hỗ trợ SQL Server qua ODBC Driver và Windows Authentication. Trên máy Windows, cài Microsoft ODBC Driver for SQL Server và cài dependencies:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Mặc định ứng dụng kết nối instance `VUHOANG\MSSQLSERVER01` và database `PetShopWeb`. Database này tách biệt với database cũ `PetShop` để tránh ghi đè các bảng hiện có. Tạo `PetShopWeb` trong SSMS hoặc để script di chuyển tự tạo database, rồi di chuyển dữ liệu từ SQLite và chạy ứng dụng:
+
+```powershell
+$env:PETSHOP_DB_TYPE = "sqlserver"
+$env:PETSHOP_SQLSERVER = "VUHOANG\MSSQLSERVER01"
+$env:PETSHOP_SQL_DATABASE = "PetShopWeb"
+.\.venv\Scripts\python.exe migrate_sqlite_to_sqlserver.py
+.\.venv\Scripts\python.exe app.py
+```
+
+Tài khoản Windows đang chạy ứng dụng cần quyền tạo/sửa bảng và ghi dữ liệu trên database. Script giữ nguyên ID và chuyển dữ liệu SQLite hiện có; script sẽ dừng nếu database đích đã có dữ liệu, không xóa hoặc ghi đè dữ liệu đích. Có thể đặt `PETSHOP_SQLITE_SOURCE` để chỉ định file SQLite khác. Sao lưu database nguồn trước khi di chuyển.
+
+### Chuyển khoản ngân hàng
+
+Ứng dụng đọc thông tin nhận tiền từ file `.env` cục bộ (file này đã được bỏ qua bởi Git): `PETSHOP_BANK_NAME`, `PETSHOP_BANK_BIN`, `PETSHOP_BANK_ACCOUNT` và `PETSHOP_BANK_ACCOUNT_NAME`. Checkout hiển thị lựa chọn xem thông tin tài khoản hoặc quét VietQR. Mã QR được tạo cục bộ; sau khi đặt đơn, mã bao gồm số tiền và nội dung chuyển khoản là tên khách (tối đa 25 byte theo chuẩn QR).
 
 Để chuyển dữ liệu SQLite hiện có, hãy sao lưu `instance/petshop.db`, bảo đảm database MySQL đích chưa có dữ liệu, rồi chạy một lần:
 
